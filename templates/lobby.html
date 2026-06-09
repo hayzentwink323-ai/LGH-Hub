@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}{{ lobby.game_name | clean_game_name }} — LFG Hub{% endblock %}
+
+{% block content %}
+<!-- Main Content -->
+<div style="max-width: 1024px; margin: 0 auto; padding: 2rem 1.5rem;">
+
+    <!-- Back Button -->
+    <a href="/" class="back-link animate-fade-in">
+        <i class="fas fa-arrow-left"></i> Назад к списку
+    </a>
+
+    <div style="display: grid; grid-template-columns: 1fr; gap: 1.5rem;">
+
+        <!-- Left: Lobby Details -->
+        <div>
+            <div class="detail-card animate-fade-in animate-fade-in-delay-1">
+
+                <!-- Header Block -->
+                <div class="lobby-detail-header">
+                    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem;">
+                        <div>
+                            <h1 style="font-size: 1.75rem; font-weight: 900; color: var(--text-primary); margin: 0; letter-spacing: -0.02em;">
+                                <i class="fas fa-gamepad" style="color: var(--accent-primary); margin-right: 0.5rem;"></i>
+                                {{ lobby.game_name | clean_game_name }}
+                            </h1>
+                            {% if lobby.game_name == 'CS (Faceit and MM)' and lobby.game_mode == 'Faceit' %}
+                            <div style="margin-top: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                                <span class="badge-faceit" style="font-size: 0.875rem; padding: 0.375rem 1rem;">
+                                    <i class="fas fa-fire"></i> Faceit LVL {{ lobby.rank or '?' }}
+                                </span>
+                            </div>
+                            {% elif lobby.game_name == 'CS (Faceit and MM)' and lobby.game_mode %}
+                            <div style="margin-top: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                                <span class="badge-muted" style="font-size: 0.875rem; padding: 0.375rem 1rem;">
+                                    <i class="fas fa-fire"></i> {{ lobby.game_mode }}
+                                </span>
+                                {% if lobby.rank %}
+                                <span class="badge-muted" style="font-size: 0.875rem; padding: 0.375rem 1rem;">
+                                    <i class="fas fa-trophy"></i> {{ lobby.rank }}
+                                </span>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <span class="badge badge-success" style="flex-shrink: 0;">
+                            <span class="status-dot"></span>
+                            Активно
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Body -->
+                <div class="detail-body">
+
+                    <!-- Description -->
+                    <div style="margin-bottom: 1.5rem;">
+                        <h2 class="form-label" style="font-size: 0.75rem; margin-bottom: 0.75rem;">
+                            <i class="fas fa-align-left"></i> Описание
+                        </h2>
+                        <p style="color: var(--text-primary); line-height: 1.7; margin: 0; font-size: 0.9375rem;">{{ lobby.description }}</p>
+                    </div>
+
+                    <!-- Details Grid -->
+                    <div class="detail-grid" style="margin-bottom: 1.5rem;">
+                        <div class="detail-item">
+                            <span class="detail-item-label"><i class="fas fa-crosshairs"></i> Нужная роль</span>
+                            <span class="detail-item-value">{{ lobby.role_needed }}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-item-label"><i class="fas fa-microphone"></i> Голос</span>
+                            <span class="detail-item-value">{{ lobby.voice_preference }}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-item-label"><i class="fas fa-globe"></i> Регион</span>
+                            <span class="detail-item-value">{{ lobby.region if lobby.region and lobby.region != 'Any' else 'Любой' }}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-item-label"><i class="fas fa-user"></i> Автор</span>
+                            <span class="detail-item-value">{% if lobby.owner %}{{ lobby.owner.username }}{% else %}Неизвестен{% endif %}</span>
+                        </div>
+                    </div>
+
+                    <!-- Contact Block -->
+                    <div class="contact-block animate-fade-in animate-fade-in-delay-3">
+                        <h2>
+                            <i class="fas fa-comment-dots"></i> Контакты
+                        </h2>
+                        {% if lobby.contact_link %}
+                        <p style="font-size: 0.875rem; color: var(--text-secondary); margin: 0 0 1rem;">Свяжитесь с автором лобби:</p>
+                        <a href="{{ lobby.contact_link }}" target="_blank" class="btn btn-primary">
+                            <i class="fas fa-external-link-alt"></i> Связаться (Discord / Steam)
+                        </a>
+                        {% else %}
+                        <p style="font-size: 0.875rem; color: var(--text-muted); font-style: italic; margin: 0;">Контакты не указаны</p>
+                        {% endif %}
+                    </div>
+
+                    <!-- Metadata Footer -->
+                    <div class="meta-footer">
+                        <span><i class="fas fa-hashtag"></i> ID: {{ lobby.id }}</span>
+                        {% if lobby.created_at %}
+                        <span>· <i class="far fa-clock"></i> Создано: {{ lobby.created_at | time_ago }}</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Delete Button (only for owner) -->
+                    {% if current_user.is_authenticated and lobby.created_by == current_user.id %}
+                    <div style="margin-top: 1.5rem;">
+                        <form method="POST" action="/delete_lobby/{{ lobby.id }}" style="display: inline;">
+                            <button type="submit" class="btn btn-danger btn-sm"
+                                    onclick="return confirm('Удалить лобби «{{ lobby.game_name | clean_game_name }}»?')">
+                                <i class="fas fa-trash-alt"></i> Удалить лобби
+                            </button>
+                        </form>
+                    </div>
+                    {% endif %}
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Participants & Join -->
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+
+            <!-- Join Button -->
+            <div class="animate-fade-in animate-fade-in-delay-2">
+                {% if current_user.is_authenticated %}
+                    {% if current_user.id != lobby.created_by %}
+                    <form method="POST" action="{{ url_for('lobby_detail', lobby_id=lobby.id) }}">
+                        <input type="hidden" name="join" value="1">
+                        <button type="submit" class="btn btn-primary btn-full btn-lg">
+                            <i class="fas fa-sign-in-alt"></i> Присоединиться
+                        </button>
+                    </form>
+                    {% else %}
+                    <div class="glass-card-strong" style="padding: 1.25rem; text-align: center;">
+                        <i class="fas fa-crown" style="color: var(--accent-primary); font-size: 1.5rem; display: block; margin-bottom: 0.5rem;"></i>
+                        <p style="color: var(--text-secondary); font-size: 0.875rem; margin: 0;">Вы — создатель этого лобби</p>
+                    </div>
+                    {% endif %}
+                {% else %}
+                <a href="{{ url_for('login') }}" class="btn btn-secondary btn-full btn-lg">
+                    <i class="fas fa-sign-in-alt"></i> Войдите, чтобы присоединиться
+                </a>
+                {% endif %}
+            </div>
+
+            <!-- Participants List -->
+            <div class="participant-card animate-fade-in animate-fade-in-delay-3">
+                <div class="participant-card-header">
+                    <h3 style="font-size: 0.875rem; font-weight: 700; color: var(--text-secondary); margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                        <i class="fas fa-users" style="color: var(--accent-primary);"></i>
+                        Участники
+                        <span style="font-size: 0.75rem; font-weight: 400; color: var(--text-muted);">({{ participants|length }})</span>
+                    </h3>
+                </div>
+                <div style="padding: 1rem 1.25rem;">
+                    {% if participants %}
+                    <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem;">
+                        {% for p in participants %}
+                        <li class="participant-item" style="padding: 0.5rem 0;">
+                            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                <span class="participant-avatar">
+                                    {{ p.user.username[0]|upper }}
+                                </span>
+                                <span style="font-size: 0.875rem; color: var(--text-primary);">
+                                    {{ p.user.username }}
+                                    {% if p.user_id == lobby.created_by %}
+                                    <span style="font-size: 0.75rem; color: var(--accent-primary); margin-left: 0.25rem;">
+                                        <i class="fas fa-crown"></i> создатель
+                                    </span>
+                                    {% endif %}
+                                </span>
+                            </div>
+                            <!-- Kick button (only for owner, not for self) -->
+                            {% if current_user.is_authenticated and lobby.created_by == current_user.id and p.user_id != current_user.id %}
+                            <form method="POST" action="{{ url_for('lobby_detail', lobby_id=lobby.id) }}" style="margin: 0;">
+                                <input type="hidden" name="kick" value="1">
+                                <input type="hidden" name="kick_user_id" value="{{ p.user_id }}">
+                                <button type="submit"
+                                        style="background: none; border: none; color: #f87171; font-size: 0.75rem; font-weight: 600; cursor: pointer; padding: 0.25rem 0.5rem; border-radius: 6px; transition: all 0.2s;"
+                                        onmouseover="this.style.background='rgba(239,68,68,0.15)'"
+                                        onmouseout="this.style.background='none'"
+                                        onclick="return confirm('Кикнуть {{ p.user.username }}?')">
+                                    <i class="fas fa-user-slash"></i> Кикнуть
+                                </button>
+                            </form>
+                            {% endif %}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p style="font-size: 0.875rem; color: var(--text-muted); text-align: center; padding: 1rem 0; margin: 0;">
+                        <i class="fas fa-user-plus"></i> Пока нет участников
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

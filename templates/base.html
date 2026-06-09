@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}LFG Hub{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    {% block head_extra %}{% endblock %}
+</head>
+<body>
+<div id="app-wrapper">
+
+    <!-- Header -->
+    <header class="header">
+        <div class="header-inner">
+            <!-- Left: Logo -->
+            <a href="/" class="header-logo">
+                <span>LFG</span> <span>Hub</span>
+            </a>
+
+            <!-- Center: Search -->
+            <form method="GET" action="/" class="header-search-form">
+                {% if game_filter %}
+                <input type="hidden" name="game" value="{{ game_filter }}">
+                {% endif %}
+                {% if game_mode_filter %}
+                <input type="hidden" name="game_mode" value="{{ game_mode_filter }}">
+                {% endif %}
+                {% if rank_filter %}
+                <input type="hidden" name="rank" value="{{ rank_filter }}">
+                {% endif %}
+                {% if region_filter %}
+                <input type="hidden" name="region" value="{{ region_filter }}">
+                {% endif %}
+                {% if status_filter %}
+                <input type="hidden" name="status" value="{{ status_filter }}">
+                {% endif %}
+                <div class="header-search-wrapper">
+                    <input type="text" name="search" value="{{ search_query }}"
+                           placeholder="Поиск по играм и лобби..."
+                           class="form-input header-search-input">
+                    <button type="submit" class="header-search-btn">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Right: Auth / User -->
+            <div class="header-user-block">
+                {% if current_user.is_authenticated %}
+                <span class="header-username">
+                    <i class="fas fa-user" style="color: var(--accent-primary);"></i>
+                    {{ current_user.username }}
+                </span>
+                <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm">
+                    <i class="fas fa-sign-out-alt"></i> Выйти
+                </a>
+                {% else %}
+                <a href="{{ url_for('login') }}" class="btn btn-secondary btn-sm">
+                    <i class="fas fa-sign-in-alt"></i> Войти
+                </a>
+                <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm">
+                    <i class="fas fa-user-plus"></i> Регистрация
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-container">
+                {% for category, message in messages %}
+                    <div class="flash-msg
+                        {% if category == 'success' %}flash-success{% elif category == 'error' %}flash-error{% else %}flash-info{% endif %}">
+                        {% if category == 'success' %}<i class="fas fa-check-circle"></i>
+                        {% elif category == 'error' %}<i class="fas fa-exclamation-circle"></i>
+                        {% else %}<i class="fas fa-info-circle"></i>{% endif %}
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+
+</div>
+</body>
+</html>
