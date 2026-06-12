@@ -1,0 +1,55 @@
+{% extends "admin/base.html" %}
+
+{% block title %}LFG Hub — Admin Dashboard{% endblock %}
+
+{% block admin_content %}
+<header class="admin-page__header">
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-subtitle">Ключевые метрики платформы в реальном времени.</p>
+</header>
+
+<div class="stat-grid admin-stat-grid">
+    <div class="stat-card">
+        <div class="stat-card__head">
+            <div class="stat-card__icon stat-card__icon--purple"><i class="fas fa-users"></i></div>
+            <div class="stat-card__label">Пользователи</div>
+        </div>
+        <div class="stat-card__value">{{ metrics.users_total }}</div>
+        <div class="stat-card__trend stat-card__trend--muted">Всего зарегистрировано</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__head">
+            <div class="stat-card__icon stat-card__icon--green"><i class="fas fa-gem"></i></div>
+            <div class="stat-card__label">Активные подписки</div>
+        </div>
+        <div class="stat-card__value">{{ metrics.subscriptions_active }}</div>
+        <div class="stat-card__trend stat-card__trend--muted">Pro и Elite</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__head">
+            <div class="stat-card__icon stat-card__icon--blue"><i class="fas fa-gamepad"></i></div>
+            <div class="stat-card__label">Лобби за 24 ч</div>
+        </div>
+        <div class="stat-card__value">{{ metrics.lobbies_24h }}</div>
+        <div class="stat-card__trend stat-card__trend--muted">Создано за сутки</div>
+    </div>
+</div>
+
+<section class="admin-panel mt-6">
+    <h2 class="admin-panel__title">Быстрые действия</h2>
+    <div class="admin-quick-actions">
+        <a href="{{ url_for('admin_users') }}" class="admin-quick-action">
+            <i class="fas fa-user-gear"></i>
+            <span>Управление пользователями</span>
+        </a>
+        <a href="{{ url_for('index') }}" class="admin-quick-action">
+            <i class="fas fa-list"></i>
+            <span>Список лобби</span>
+        </a>
+        <a href="{{ url_for('premium') }}" class="admin-quick-action">
+            <i class="fas fa-crown"></i>
+            <span>Premium-страница</span>
+        </a>
+    </div>
+</section>
+{% endblock %}

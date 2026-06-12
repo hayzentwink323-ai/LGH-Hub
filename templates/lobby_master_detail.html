@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+{% from "lobby_card.html" import lobby_card with context %}
+
+{% block title %}LFG Hub — Master-Detail{% endblock %}
+{% set active_nav = 'lobbies' %}
+{% block main_class %}main-content main-content--flush{% endblock %}
+
+{% block content %}
+<div class="lobby-master-detail">
+
+  <!-- ========== LEFT COLUMN: Lobby List ========== -->
+  <aside class="lobby-list-panel" id="lobby-list-panel">
+    <h2 class="lobby-list-panel__title">
+      🔹 Доступные лобби
+    </h2>
+
+    {% if lobbies %}
+      {% for lobby in lobbies %}
+      {% set count = members_counts.get(lobby.id, 0) %}
+      <div class="lobby-list-item" data-lobby-id="{{ lobby.id }}" onclick="selectLobby('{{ lobby.id }}')">
+        {{ lobby_card(lobby, current_user, is_active=true, show_actions=true, members_count=count) }}
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="lobby-list-empty">
+        <span class="lobby-list-empty__icon">📭</span>
+        <p>Нет доступных лобби</p>
+        <button class="lobby-list-empty__btn" onclick="location.reload()">Обновить</button>
+      </div>
+    {% endif %}
+  </aside>
+
+  <!-- ========== RIGHT COLUMN: Detail View ========== -->
+  <main class="lobby-detail-panel" id="lobby-detail-panel">
+    <!-- Empty State (default) -->
+    <div class="lobby-detail-panel--empty" id="lobby-detail-empty">
+      <div class="empty-icon">
+        <span>🎮</span>
+      </div>
+      <h3>Выберите лобби</h3>
+      <p>Кликните на лобби в списке слева, чтобы увидеть детальную информацию и присоединиться.</p>
+    </div>
+
+    <!-- Detail Content (hidden by default) -->
+    <div class="lobby-detail-content" id="lobby-detail-content" style="display:none;">
+      <!-- Banner -->
+      <div class="lobby-detail-banner">
+        <div class="lobby-detail-banner__left">
+          <div class="lobby-detail-banner__icon" id="detail-icon">
+            <span>🎮</span>
+          </div>
+          <div>
+            <h2 class="lobby-detail-banner__title" id="detail-title">—</h2>
+            <p class="lobby-detail-banner__subtitle" id="detail-subtitle">Выберите лобби для просмотра</p>
+          </div>
+        </div>
+        <button class="lobby-detail-banner__share" title="Поделиться" onclick="shareLobby()">
+          <span>🔗</span>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="lobby-detail-body">
+        <!-- Description -->
+        <div class="lobby-detail-description">
+          <h4><span>📋</span> Описание</h4>
+          <p id="detail-description">Загрузка...</p>
+        </div>
+
+        <!-- Stats Grid 2x2 -->
+                    <div class="lobby-detail-stats">
+          <div class="lobby-detail-stat">
+            <div class="lobby-detail-stat__icon"><span>🏆</span></div>
+            <div class="lobby-detail-stat__info">
+              <span class="lobby-detail-stat__label">Уровень ранга</span>
+              <span class="lobby-detail-stat__value" id="detail-rank">—</span>
+            </div>
+          </div>
+          <div class="lobby-detail-stat">
+            <div class="lobby-detail-stat__icon"><span>🌍</span></div>
+            <div class="lobby-detail-stat__info">
+              <span class="lobby-detail-stat__label">Регион</span>
+              <span class="lobby-detail-stat__value" id="detail-region">—</span>
+            </div>
+          </div>
+          <div class="lobby-detail-stat">
+            <div class="lobby-detail-stat__icon"><span>🔞</span></div>
+            <div class="lobby-detail-stat__info">
+              <span class="lobby-detail-stat__label">Возраст</span>
+              <span class="lobby-detail-stat__value" id="detail-age-restriction">—</span>
+            </div>
+          </div>
+          <div class="lobby-detail-stat">
+            <div class="lobby-detail-stat__icon"><span>🎤</span></div>
+            <div class="lobby-detail-stat__info">
+              <span class="lobby-detail-stat__label">Голосовая связь</span>
+              <span class="lobby-detail-stat__value" id="detail-voice">—</span>
+            </div>
+          </div>
+          <div class="lobby-detail-stat">
+            <div class="lobby-detail-stat__icon"><span>🎯</span></div>
+            <div class="lobby-detail-stat__info">
+              <span class="lobby-detail-stat__label">Тип игры</span>
+              <span class="lobby-detail-stat__value" id="detail-mode">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Participants -->
+        <div class="lobby-detail-participants">
+          <h4><span>👥</span> Участники <span id="detail-players-count">(0)</span></h4>
+          <ul class="lobby-detail-participants__list" id="detail-participants">
+            <li class="lobby-detail-participants__item">
+              <div class="lobby-detail-participants__avatar">?</div>
+              <span class="lobby-detail-participants__name">Нет участников</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="lobby-detail-footer">
+        <button class="btn-join" id="btn-join" onclick="joinLobby()">
+          <span>🚀</span> Присоединиться к лобби
+        </button>
+      </div>
+    </div>
+  </main>
+
+</div>
+
+<!-- Hidden JSON data for JS -->
+<script id="lobbies-data" type="application/json">
+{{ lobbies_json | safe }}
+</script>
+
+<script>
+/* =============================================
+   LOBBY MASTER-DETAIL CONTROLLER
+   ============================================= */
+
+// Store all lobbies data
+let lobbiesData = [];
+
+// Load data from JSON
+try {
+  const el = document.getElementById('lobbies-data');
+  lobbiesData = JSON.parse(el.textContent);
+} catch (e) {
+  console.warn('Failed to parse lobbies JSON data');
+  lobbiesData = [];
+}
+
+/**
+ * Select a lobby and update the detail panel.
+ */
+function selectLobby(lobbyId) {
+  // Update active state in list
+  document.querySelectorAll('.lobby-list-item').forEach(item => {
+    item.classList.remove('active');
+  });
+  const selectedItem = document.querySelector(`.lobby-list-item[data-lobby-id="${lobbyId}"]`);
+  if (selectedItem) {
+    selectedItem.classList.add('active');
+  }
+
+  // Find lobby data
+  const lobby = lobbiesData.find(l => String(l.id) === String(lobbyId));
+  if (!lobby) {
+    console.warn('Lobby not found:', lobbyId);
+    return;
+  }
+
+  // Show detail content, hide empty state
+  document.getElementById('lobby-detail-empty').style.display = 'none';
+  const content = document.getElementById('lobby-detail-content');
+  content.style.display = 'flex';
+
+  // Re-trigger animation
+  content.style.animation = 'none';
+  content.offsetHeight; // reflow
+  content.style.animation = '';
+
+  // Update banner
+  const iconEl = document.getElementById('detail-icon');
+  iconEl.innerHTML = lobby.icon_url
+    ? `<img src="${lobby.icon_url}" alt="${lobby.title || lobby.name}">`
+    : `<span>🎮</span>`;
+
+  document.getElementById('detail-title').textContent = lobby.title || lobby.name || 'Без названия';
+  document.getElementById('detail-subtitle').textContent = lobby.subtitle || `Игроки: ${lobby.current_players || 0}`;
+
+  // Update description
+  document.getElementById('detail-description').textContent = lobby.description || 'Описание отсутствует.';
+
+  // Update stats grid
+  document.getElementById('detail-rank').textContent = lobby.rank || 'Любой';
+  document.getElementById('detail-region').textContent = lobby.region || 'EU';
+  document.getElementById('detail-age-restriction').textContent = lobby.age_display || 'Без ограничений';
+  document.getElementById('detail-voice').textContent = lobby.voice_chat !== false ? '✅ Включен' : '❌ Отключен';
+  document.getElementById('detail-mode').textContent = lobby.mode || 'Стандарт';
+
+  // Update participants
+  updateParticipants(lobby);
+}
+
+/**
+ * Render participants list.
+ */
+function updateParticipants(lobby) {
+  const list = document.getElementById('detail-participants');
+  const countEl = document.getElementById('detail-players-count');
+  const participants = lobby.participants || [];
+
+  countEl.textContent = `(${participants.length})`;
+
+  if (participants.length === 0) {
+    list.innerHTML = `
+      <li class="lobby-detail-participants__item">
+        <div class="lobby-detail-participants__avatar">?</div>
+        <span class="lobby-detail-participants__name">Нет участников</span>
+        <span class="lobby-detail-participants__role">—</span>
+      </li>
+    `;
+    return;
+  }
+
+  list.innerHTML = participants.map((p, idx) => {
+    const name = p.username || p.nickname || p.name || `Игрок ${idx + 1}`;
+    const initials = name.slice(0, 2).toUpperCase();
+    const role = p.role || 'Участник';
+    return `
+      <li class="lobby-detail-participants__item">
+        <div class="lobby-detail-participants__avatar">${initials}</div>
+        <span class="lobby-detail-participants__name">${escapeHtml(name)}</span>
+        <span class="lobby-detail-participants__role">${escapeHtml(role)}</span>
+      </li>
+    `;
+  }).join('');
+}
+
+/**
+ * Join lobby action.
+ */
+function joinLobby() {
+  const activeItem = document.querySelector('.lobby-list-item.active');
+  if (!activeItem) {
+    LFG.toast('Выберите лобби из списка');
+    return;
+  }
+  const lobbyId = activeItem.dataset.lobbyId;
+  {% if current_user.is_authenticated %}
+  window.location.href = '/lobby/' + lobbyId;
+  {% else %}
+  window.location.href = '{{ url_for("login") }}?next=' + encodeURIComponent('/lobby/' + lobbyId);
+  {% endif %}
+}
+
+/**
+ * Share lobby action.
+ */
+function shareLobby() {
+  const activeItem = document.querySelector('.lobby-list-item.active');
+  if (!activeItem) {
+    LFG.toast('Сначала выберите лобби');
+    return;
+  }
+  const lobbyId = activeItem.dataset.lobbyId;
+  LFG.shareUrl('/lobby/' + lobbyId, 'Присоединяйся к лобби на LFG Hub!');
+}
+
+/**
+ * Simple HTML escaping.
+ */
+function escapeHtml(text) {
+  if (!text) return '';
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// Auto-select first lobby on load (if any)
+document.addEventListener('DOMContentLoaded', function() {
+  const firstItem = document.querySelector('.lobby-list-item');
+  if (firstItem) {
+    firstItem.click();
+  }
+});
+</script>
+
+{% endblock %}

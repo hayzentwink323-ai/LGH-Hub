@@ -1,0 +1,335 @@
+{% extends "base.html" %}
+{% from "lobby_card.html" import lobby_card with context %}
+
+{% block title %}LFG Hub — Обзор{% endblock %}
+
+{% set active_nav = 'overview' %}
+{% block main_class %}main-content main-content--flush{% endblock %}
+
+{% block content %}
+{% set game_key_map = {
+    'CS2': 'cs2.png',
+    'Dota 2': 'dota2.png',
+    'Fortnite': 'fortnite.png',
+    'Minecraft': 'minecraft.png',
+    'Valorant': 'valorant.png'
+} %}
+{% set game_display = {
+    'CS2': 'CS2',
+    'Dota 2': 'Dota 2',
+    'Fortnite': 'Fortnite',
+    'Minecraft': 'Minecraft',
+    'Valorant': 'Valorant'
+} %}
+
+<div class="dashboard-page">
+
+    <div class="dashboard-page__main">
+
+        <!-- Header -->
+        <header class="dashboard-page__header">
+            <h1 class="page-title">
+                Обзор
+                <i class="fas fa-wand-magic-sparkles text-accent-light text-sm"></i>
+            </h1>
+            <p class="page-subtitle">Краткая сводка по лобби, друзьям и активности на платформе.</p>
+        </header>
+
+        <!-- Stats -->
+        <div class="stat-grid">
+            <div class="stat-card">
+                <div class="stat-card__head">
+                    <div class="stat-card__icon stat-card__icon--purple">
+                        <i class="fas fa-layer-group"></i>
+                    </div>
+                    <div class="stat-card__label">Активные лобби</div>
+                </div>
+                <div class="stat-card__value">{{ stats.active_lobbies }}</div>
+                <div class="stat-card__trend {{ 'stat-card__trend--muted' if not stats.active_lobbies else '' }}">
+                    <i class="fas fa-arrow-up text-2xs"></i>
+                    {{ stat_trends.active }}
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-card__head">
+                    <div class="stat-card__icon stat-card__icon--green">
+                        <i class="fas fa-user-friends"></i>
+                    </div>
+                    <div class="stat-card__label">Друзья онлайн</div>
+                </div>
+                <div class="stat-card__value">{{ stats.friends_online }}</div>
+                <div class="stat-card__trend {{ 'stat-card__trend--muted' if not stats.friends_online else '' }}">
+                    <i class="fas fa-arrow-up text-2xs"></i>
+                    {{ stat_trends.friends }}
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-card__head">
+                    <div class="stat-card__icon stat-card__icon--blue">
+                        <i class="fas fa-envelope"></i>
+                    </div>
+                    <div class="stat-card__label">Приглашения</div>
+                </div>
+                <div class="stat-card__value">{{ stats.invitations }}</div>
+                <div class="stat-card__trend stat-card__trend--warning">
+                    {{ stat_trends.invitations }}
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-card__head">
+                    <div class="stat-card__icon stat-card__icon--pink">
+                        <i class="fas fa-heart"></i>
+                    </div>
+                    <div class="stat-card__label">Избранные лобби</div>
+                </div>
+                <div class="stat-card__value">{{ stats.favorites }}</div>
+                <div class="stat-card__trend stat-card__trend--muted">
+                    {{ stat_trends.favorites }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Season -->
+        <section class="section-block">
+            <div class="season-widget card">
+                <div class="season-widget__main">
+                    <div class="season-widget__badge"><i class="fas fa-trophy"></i></div>
+                    <div>
+                        <h2 class="section-title mb-1">{{ season.name if season else 'Сезон' }}</h2>
+                        <p class="text-sm text-content-muted">
+                            {% if season_snapshot %}
+                            {{ season_snapshot.points }} очков · репутация {{ season_snapshot.reputation_score }}
+                            {% else %}
+                            Играйте, получайте достижения и поднимайтесь в рейтинге.
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+                <div class="season-widget__actions">
+                    <a href="{{ url_for('season') }}" class="btn-secondary btn-sm">Сезон</a>
+                    <a href="{{ url_for('leaderboard') }}" class="btn-primary btn-sm">Лидерборд</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Popular games -->
+        <section class="section-block">
+            <div class="section-block__head">
+                <h2 class="section-title mb-0">Популярные игры</h2>
+                <a href="{{ url_for('index') }}" class="section-block__link">
+                    Все игры <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+            <div class="game-cards">
+                {% for gname in ['CS2', 'Dota 2', 'Fortnite', 'Minecraft', 'Valorant'] %}
+                {% set gfile = game_key_map.get(gname, '') %}
+                {% set gplayers = game_player_counts.get(gname, 0) %}
+                <a href="{{ url_for('index', game=gname) }}" class="game-card">
+                    {% if gfile %}
+                    <img src="{{ url_for('static', filename='images/' + gfile) }}"
+                         alt="{{ gname }}"
+                         class="game-card__bg"
+                         onerror="this.style.display='none';">
+                    {% endif %}
+                    <div class="game-card__overlay"></div>
+                    <div class="game-card__body">
+                        <div class="game-card__name">{{ game_display.get(gname, gname) }}</div>
+                        <div class="game-card__players">
+                            <span class="game-card__dot"></span>
+                            {% if gplayers >= 1000 %}
+                            {{ '%.1f'|format(gplayers / 1000) }}K игроков
+                            {% else %}
+                            {{ gplayers }} {{ 'игрок' if gplayers == 1 else 'игроков' if gplayers > 4 else 'игрока' }}
+                            {% endif %}
+                        </div>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- Active lobbies -->
+        <section class="section-block">
+            <div class="section-block__head">
+                <h2 class="section-title mb-0">Активные лобби</h2>
+                <a href="{{ url_for('index') }}" class="section-block__link">
+                    Смотреть все <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+
+            <div class="lobby-section">
+                {% if active_lobbies %}
+                    {% for lobby in active_lobbies %}
+                    {{ lobby_card(
+                        lobby,
+                        current_user,
+                        is_active=true,
+                        show_actions=true,
+                        members_count=members_counts.get(lobby.id, 0)
+                    ) }}
+                    {% endfor %}
+                {% else %}
+                <div class="lobby-empty card">
+                    <div class="lobby-empty__icon"><i class="fas fa-gamepad"></i></div>
+                    <h3>Пока нет лобби</h3>
+                    <p>Станьте первым — <a href="{{ url_for('index') }}">создайте лобби</a></p>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Right rail -->
+    <aside class="right-rail">
+        <div class="rail-panel lobby-rail__block">
+            <h3 class="section-title mb-3">Быстрые действия</h3>
+            <div class="quick-actions">
+
+            {% if current_user.is_authenticated %}
+            <a href="{{ url_for('index', create=1) }}" class="quick-action" data-open-create-modal>
+            {% else %}
+            <a href="{{ url_for('login', next=url_for('index', create=1)) }}" class="quick-action">
+            {% endif %}
+                <div class="quick-action__icon quick-action__icon--accent"><i class="fas fa-plus"></i></div>
+                <div class="min-w-0">
+                    <div class="quick-action__title">Создать лобби</div>
+                    <div class="quick-action__desc">Собери команду за минуту</div>
+                </div>
+                <i class="fas fa-chevron-right quick-action__chevron"></i>
+            </a>
+
+            <a href="{{ url_for('index') }}" class="quick-action">
+                <div class="quick-action__icon quick-action__icon--green">
+                    <i class="fas fa-search"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="quick-action__title">Найти лобби</div>
+                    <div class="quick-action__desc">Фильтры по игре и рангу</div>
+                </div>
+                <i class="fas fa-chevron-right quick-action__chevron"></i>
+            </a>
+
+            <a href="{{ url_for('index', view='recommended') if current_user.is_authenticated else url_for('login', next=url_for('index', view='recommended')) }}" class="quick-action">
+                <div class="quick-action__icon quick-action__icon--green">
+                    <i class="fas fa-crosshairs"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="quick-action__title">Рекомендации</div>
+                    <div class="quick-action__desc">Персональный подбор лобби</div>
+                </div>
+                <i class="fas fa-chevron-right quick-action__chevron"></i>
+            </a>
+
+            <a href="{{ url_for('community') if current_user.is_authenticated else url_for('login', next=url_for('community')) }}" class="quick-action">
+                <div class="quick-action__icon quick-action__icon--blue">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="quick-action__title">Сообщество</div>
+                    <div class="quick-action__desc">Тиммейты и заявки</div>
+                </div>
+                <i class="fas fa-chevron-right quick-action__chevron"></i>
+            </a>
+
+            <button type="button" class="quick-action w-full text-left"
+                    data-share-url="{{ url_for('index') }}"
+                    data-share-text="Присоединяйся к LFG Hub — найди тиммейтов!">
+                <div class="quick-action__icon quick-action__icon--blue">
+                    <i class="fas fa-user-plus"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="quick-action__title">Пригласить друзей</div>
+                    <div class="quick-action__desc">Отправь ссылку в Discord</div>
+                </div>
+                <i class="fas fa-chevron-right quick-action__chevron"></i>
+            </button>
+
+            <a href="{{ url_for('my_lobbies') }}" class="quick-action">
+                <div class="quick-action__icon quick-action__icon--accent">
+                    <i class="fas fa-folder-open"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="quick-action__title">Мои лобби</div>
+                    <div class="quick-action__desc">Управление своими группами</div>
+                </div>
+                <i class="fas fa-chevron-right quick-action__chevron"></i>
+            </a>
+            <a href="{{ url_for('leaderboard') }}" class="quick-action">
+                <div class="quick-action__icon quick-action__icon--blue">
+                    <i class="fas fa-trophy"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="quick-action__title">Лидерборд</div>
+                    <div class="quick-action__desc">Сезонные очки и trust score</div>
+                </div>
+                <i class="fas fa-chevron-right quick-action__chevron"></i>
+            </a>
+            <a href="{{ url_for('premium') }}" class="quick-action">
+                <div class="quick-action__icon quick-action__icon--accent">
+                    <i class="fas fa-gem"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="quick-action__title">Premium</div>
+                    <div class="quick-action__desc">Boost и подписка</div>
+                </div>
+                <i class="fas fa-chevron-right quick-action__chevron"></i>
+            </a>
+            </div>
+        </div>
+
+        <div class="rail-panel lobby-rail__block">
+            <h3 class="section-title">Подходит вам</h3>
+            {% if recommended_lobbies %}
+                {% for lobby in recommended_lobbies %}
+                <a href="{{ url_for('lobby_detail', lobby_id=lobby.id) }}" class="lobby-rec">
+                    <div class="lobby-rec__info">
+                        <div class="lobby-rec__name">{{ lobby.game_name }}</div>
+                        <div class="lobby-rec__sub">{{ lobby.rank_display() }} · {{ lobby.region_display() }}</div>
+                    </div>
+                    <span class="badge">{{ lobby.members.count() + 1 }}/{{ lobby.max_players or 5 }}</span>
+                </a>
+                {% endfor %}
+            {% else %}
+            <p class="text-xs text-content-muted leading-relaxed">
+                Заполните профиль и сохраните поиск, чтобы получать персональные рекомендации.
+            </p>
+            {% endif %}
+        </div>
+
+        <div class="rail-panel lobby-rail__block">
+            <h3 class="section-title">Недавняя активность</h3>
+
+            {% if recent_activity %}
+                {% for entry in recent_activity %}
+                <div class="activity-item">
+                    <div class="activity-item__avatar">
+                        {{ entry.user.username[0]|upper if entry.user else '?' }}
+                    </div>
+                    <div class="min-w-0">
+                        <p class="activity-item__text">
+                            <strong>{{ entry.user.username if entry.user else 'Игрок' }}</strong>
+                            присоединился к лобби
+                            <strong>{{ entry.lobby.game_name if entry.lobby else '' }}</strong>
+                        </p>
+                        {% if entry.joined_at %}
+                        <span class="activity-item__time">{{ entry.joined_at | time_ago }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-xs text-content-faint px-1 py-2">Пока нет активности</p>
+            {% endif %}
+
+            <a href="{{ url_for('notifications') }}" class="lobby-see-all mt-3">
+                Смотреть всю активность <i class="fas fa-arrow-right"></i>
+            </a>
+        </div>
+    </aside>
+
+</div>
+{% endblock %}

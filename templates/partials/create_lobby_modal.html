@@ -1,0 +1,361 @@
+<div id="create-lobby-modal" class="modal-overlay"
+     onclick="if(event.target===this)LFG.closeCreateModal();">
+    <div class="modal-panel create-lobby-panel" onclick="event.stopPropagation();">
+        <div class="modal-panel__header">
+            <div>
+                <h2 class="modal-panel__title">
+                    <span class="create-lobby-panel__icon">+</span>
+                    Создать лобби
+                </h2>
+                <p class="text-xs text-content-muted mt-1">Выберите игру, роль и уровень без скучных dropdown.</p>
+            </div>
+            <button type="button" class="modal-panel__close" onclick="LFG.closeCreateModal();" aria-label="Закрыть">
+                <span aria-hidden="true">×</span>
+            </button>
+        </div>
+
+        <form id="create-lobby-form" method="POST" action="{{ url_for('create_lobby') }}" class="modal-form create-lobby-form">
+            <input type="hidden" id="game_name" name="game_name" value="">
+            <input type="hidden" id="create-mode" name="mode" value="">
+            <input type="hidden" id="create-rank" name="rank_name" value="">
+            <input type="hidden" id="create-tier" name="rank_tier" value="">
+            <input type="hidden" id="role_needed" name="role_needed" value="Any">
+            <input type="hidden" id="create-region" name="region" value="">
+            <input type="hidden" id="create-age" name="age_restriction" value="0">
+            <input type="hidden" id="create-policy" name="join_policy" value="open">
+            <input type="hidden" id="create-max-players" name="max_players" value="5">
+
+            <section class="option-section is-visible">
+                <div class="option-section__head">
+                    <label class="form-label mb-0">Игра</label>
+                    <span class="option-section__hint">Сначала выберите игру</span>
+                </div>
+                <div id="game-selector" class="option-grid option-grid--games"></div>
+            </section>
+
+            <section id="mode-section" class="option-section" hidden>
+                <div class="option-section__head">
+                    <label class="form-label mb-0">Режим</label>
+                    <span class="option-section__hint">Доступно для CS2</span>
+                </div>
+                <div id="mode-selector" class="option-grid"></div>
+            </section>
+
+            <section id="role-section" class="option-section" hidden>
+                <div class="option-section__head">
+                    <label class="form-label mb-0">Нужная роль</label>
+                    <span class="option-section__hint">Можно оставить “Любая”</span>
+                </div>
+                <div id="role-selector" class="option-grid"></div>
+            </section>
+
+            <section id="rank-section" class="option-section" hidden>
+                <div class="option-section__head">
+                    <label class="form-label mb-0">Ранг</label>
+                    <span class="option-section__hint">Подсвечивается цветом игры</span>
+                </div>
+                <div id="rank-selector" class="option-grid option-grid--ranks"></div>
+            </section>
+
+            <section id="tier-section" class="option-section" hidden>
+                <div class="option-section__head">
+                    <label class="form-label mb-0">Уровень</label>
+                    <span class="option-section__hint">Если у игры есть tier</span>
+                </div>
+                <div id="tier-selector" class="option-grid"></div>
+            </section>
+
+            <section id="details-section" class="option-section" hidden>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <div class="option-section__head mb-2">
+                            <label class="form-label mb-0">Регион</label>
+                        </div>
+                        <div id="region-selector" class="option-grid option-grid--compact"></div>
+                    </div>
+                    <div>
+                        <div class="option-section__head mb-2">
+                            <label class="form-label mb-0">Возраст</label>
+                        </div>
+                        <div id="age-selector" class="option-grid option-grid--compact"></div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                    <div>
+                        <div class="option-section__head mb-2">
+                            <label class="form-label mb-0">Вход в команду</label>
+                            <span class="option-section__hint">Открыто или с одобрением</span>
+                        </div>
+                        <div id="policy-selector" class="option-grid option-grid--compact"></div>
+                    </div>
+                    <div>
+                        <div class="option-section__head mb-2">
+                            <label class="form-label mb-0">Размер команды</label>
+                            <span class="option-section__hint">Максимум игроков</span>
+                        </div>
+                        <div id="max-players-selector" class="option-grid option-grid--compact"></div>
+                    </div>
+                </div>
+            </section>
+
+            <button type="submit" class="create-lobby-submit">
+                <span>Создать лобби</span>
+                <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 12h14M13 6l6 6-6 6"></path>
+                </svg>
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+(function () {
+  var RANK_DATA = {
+    "CS2": {
+      modes: ["Faceit", "Premier", "Matchmaking"],
+      ranks: {
+        "Faceit": ["1","2","3","4","5","6","7","8","9","10"],
+        "Premier": ["до 5000","5000-9999","10000-14999","15000-19999","20000+"],
+        "Matchmaking": ["Silver I","Silver II","Silver III","Silver IV","Silver Elite","Silver Elite Master",
+          "Gold Nova I","Gold Nova II","Gold Nova III","Gold Nova Master",
+          "Master Guardian I","Master Guardian II","Master Guardian Elite","Distinguished Master Guardian",
+          "Legendary Eagle","Legendary Eagle Master","Supreme Master First Class","Global Elite"]
+      }
+    },
+    "Dota 2": { ranks: ["Рекрут","Страж","Рыцарь","Герой","Легенда","Властелин","Божество","Титан"], tiers: ["I","II","III","IV","V"] },
+    "Valorant": { ranks: ["Железо","Бронза","Серебро","Золото","Платина","Алмаз","Восхождение","Бессмертный","Radiant"], tiers: ["1","2","3"] },
+    "Fortnite": { ranks: ["Бронза","Серебро","Золото","Платина","Алмаз","Элита","Чемпион","Unreal"] },
+    "Minecraft": { ranks: ["Любой"] }
+  };
+
+  window.GAME_ROLES = {
+    "CS2": ["Any","AWP","Рифлер","Энтри","IGL","Поддержка"],
+    "Dota 2": ["Any","Керри","Мидер","Оффлейн","Саппорт","Роум"],
+    "Valorant": ["Any","Дуэлист","Контроллер","Сентинел","Инициатор"],
+    "Fortnite": ["Any","Билдер","Фраггер","IGL","Поддержка"],
+    "Minecraft": ["Any","Строитель","Шахтёр","Фермер","Исследователь"]
+  };
+
+  window.getRankColor = window.getRankColor || function (game, rank) {
+    if (!rank || rank === '—' || rank === 'Любой') return '#94a3b8';
+    var normalized = String(rank).toLowerCase();
+    if (game === 'Valorant') {
+      if (normalized.includes('radiant')) return '#facc15';
+      if (normalized.includes('бессмерт')) return '#ef4444';
+      if (normalized.includes('восх') || normalized.includes('алмаз') || normalized.includes('diamond')) return '#f472b6';
+      if (normalized.includes('плат')) return '#60a5fa';
+      if (normalized.includes('зол')) return '#f59e0b';
+      return '#a78bfa';
+    }
+    if (game === 'CS2') {
+      if (normalized.includes('faceit')) return '#fb923c';
+      if (normalized.includes('global') || normalized.includes('supreme')) return '#facc15';
+      if (normalized.includes('legendary') || normalized.includes('eagle')) return '#a78bfa';
+      if (normalized.includes('premier')) return '#60a5fa';
+      return '#fb923c';
+    }
+    if (game === 'Dota 2') {
+      if (normalized.includes('титан')) return '#facc15';
+      if (normalized.includes('бож')) return '#f472b6';
+      if (normalized.includes('власт')) return '#a78bfa';
+      return '#ef4444';
+    }
+    if (game === 'Fortnite') {
+      if (normalized.includes('unreal')) return '#f472b6';
+      if (normalized.includes('чемпион')) return '#facc15';
+      if (normalized.includes('элита')) return '#a78bfa';
+      return '#60a5fa';
+    }
+    return '#34d399';
+  };
+
+  var gameIcons = {
+    "CS2": "CS2",
+    "Dota 2": "D2",
+    "Valorant": "V",
+    "Fortnite": "F",
+    "Minecraft": "M"
+  };
+
+  function normalizeOption(option) {
+    if (typeof option === 'string') {
+      return { value: option, label: option === 'Any' ? 'Любая' : option };
+    }
+    return option;
+  }
+
+  function OptionSelector(config) {
+    this.root = document.getElementById(config.rootId);
+    this.input = document.getElementById(config.inputId);
+    this.options = (config.options || []).map(normalizeOption);
+    this.value = config.value || (this.input ? this.input.value : '');
+    this.onChange = config.onChange || function () {};
+    this.getStyle = config.getStyle || function () { return ''; };
+    this.compact = !!config.compact;
+    this.render();
+  }
+
+  OptionSelector.prototype.setOptions = function (options, value) {
+    this.options = (options || []).map(normalizeOption);
+    this.value = value || '';
+    if (this.input) this.input.value = this.value;
+    this.render();
+  };
+
+  OptionSelector.prototype.setValue = function (value, silent) {
+    this.value = value || '';
+    if (this.input) this.input.value = this.value;
+    this.render();
+    if (!silent) this.onChange(this.value);
+  };
+
+  OptionSelector.prototype.render = function () {
+    var self = this;
+    if (!this.root) return;
+    this.root.innerHTML = '';
+
+    this.options.forEach(function (option) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'option-chip' + (self.compact ? ' option-chip--compact' : '');
+      if (option.value === self.value) btn.classList.add('option-chip--active');
+      if (option.tone) btn.classList.add('option-chip--' + option.tone);
+      if (option.value === 'Any') btn.classList.add('option-chip--muted');
+      btn.textContent = option.label;
+      btn.style.cssText = self.getStyle(option.value);
+      btn.addEventListener('click', function () { self.setValue(option.value); });
+      self.root.appendChild(btn);
+    });
+  };
+
+  function showSection(id, visible) {
+    var section = document.getElementById(id);
+    if (!section) return;
+    section.hidden = !visible;
+    section.classList.toggle('is-visible', !!visible);
+  }
+
+  var gameSelector = new OptionSelector({
+    rootId: 'game-selector',
+    inputId: 'game_name',
+    options: Object.keys(RANK_DATA).map(function (game) {
+      return { value: game, label: gameIcons[game] + '  ' + game };
+    }),
+    onChange: onGameChange
+  });
+
+  var modeSelector = new OptionSelector({ rootId: 'mode-selector', inputId: 'create-mode', onChange: onModeChange });
+  var roleSelector = new OptionSelector({ rootId: 'role-selector', inputId: 'role_needed' });
+  var rankSelector = new OptionSelector({
+    rootId: 'rank-selector',
+    inputId: 'create-rank',
+    getStyle: function (rank) {
+      var game = document.getElementById('game_name').value;
+      var color = window.getRankColor(game, rank);
+      return '--option-color:' + color + ';';
+    }
+  });
+  var tierSelector = new OptionSelector({ rootId: 'tier-selector', inputId: 'create-tier' });
+  var regionSelector = new OptionSelector({
+    rootId: 'region-selector',
+    inputId: 'create-region',
+    compact: true,
+    options: ["EU West", "EU East", "RU", "EU", "NA East", "NA West", "Asia", "Океания", "Южная Америка"],
+    value: ''
+  });
+  var ageSelector = new OptionSelector({
+    rootId: 'age-selector',
+    inputId: 'create-age',
+    compact: true,
+    options: [
+      { value: '0', label: 'Без ограничений' },
+      { value: '13', label: '13+' },
+      { value: '16', label: '16+' },
+      { value: '18', label: '18+' }
+    ],
+    value: '0'
+  });
+  var policySelector = new OptionSelector({
+    rootId: 'policy-selector',
+    inputId: 'create-policy',
+    compact: true,
+    options: [
+      { value: 'open', label: 'Открытая группа' },
+      { value: 'applications', label: 'По заявкам' }
+    ],
+    value: 'open'
+  });
+  var maxPlayersSelector = new OptionSelector({
+    rootId: 'max-players-selector',
+    inputId: 'create-max-players',
+    compact: true,
+    options: ['2', '3', '4', '5', '6', '8', '10'],
+    value: '5'
+  });
+
+  function clearAfterGame() {
+    modeSelector.setOptions([], '', true);
+    roleSelector.setOptions([], 'Any', true);
+    rankSelector.setOptions([], '', true);
+    tierSelector.setOptions([], '', true);
+    showSection('mode-section', false);
+    showSection('role-section', false);
+    showSection('rank-section', false);
+    showSection('tier-section', false);
+    showSection('details-section', false);
+  }
+
+  function showRoleRankDetails(game, mode) {
+    var data = RANK_DATA[game] || {};
+    var ranks = data.modes ? ((data.ranks || {})[mode] || []) : (data.ranks || []);
+    var roles = window.GAME_ROLES[game] || ['Any'];
+
+    roleSelector.setOptions(roles, 'Any', true);
+    rankSelector.setOptions(ranks, ranks.length === 1 ? ranks[0] : '', true);
+    tierSelector.setOptions(data.tiers || [], '', true);
+
+    showSection('role-section', roles.length > 0);
+    showSection('rank-section', ranks.length > 0);
+    showSection('tier-section', (data.tiers || []).length > 0);
+    showSection('details-section', true);
+  }
+
+  function onGameChange(game) {
+    clearAfterGame();
+    if (!game) return;
+
+    var data = RANK_DATA[game] || {};
+    if (data.modes && data.modes.length) {
+      modeSelector.setOptions(data.modes, '', true);
+      showSection('mode-section', true);
+      return;
+    }
+
+    showRoleRankDetails(game, null);
+  }
+
+  function onModeChange(mode) {
+    var game = document.getElementById('game_name').value;
+    if (!game || !mode) {
+      showSection('role-section', false);
+      showSection('rank-section', false);
+      showSection('tier-section', false);
+      showSection('details-section', false);
+      return;
+    }
+    showRoleRankDetails(game, mode);
+  }
+
+  var form = document.getElementById('create-lobby-form');
+  if (form) {
+    form.addEventListener('submit', function (event) {
+      if (!document.getElementById('game_name').value) {
+        event.preventDefault();
+        LFG.toast('Сначала выберите игру');
+      }
+    });
+  }
+
+  window.OptionSelector = OptionSelector;
+})();
+</script>

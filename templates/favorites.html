@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "lobby_card.html" import lobby_card with context %}
+
+{% block title %}LFG Hub — Избранное{% endblock %}
+{% set active_nav = 'favorites' %}
+{% block main_class %}main-content main-content--flush{% endblock %}
+
+{% block content %}
+<div class="dashboard-page">
+    <div class="dashboard-page__main">
+        <header class="dashboard-page__header">
+            <h1 class="page-title">Избранное <i class="fas fa-heart text-stat-pink text-sm"></i></h1>
+            <p class="page-subtitle">Сохранённые лобби и поиски — быстрый доступ к лучшим вариантам.</p>
+        </header>
+
+        <form method="GET" action="{{ url_for('favorites') }}" class="flex flex-wrap items-center gap-2 mb-4">
+            <label class="filter-chip">
+                <i class="fas fa-gamepad text-2xs text-content-faint"></i>
+                <select name="game" class="filter-chip__select" onchange="this.form.submit()">
+                    <option value="">Все игры</option>
+                    {% for g in ['CS2', 'Dota 2', 'Valorant', 'Fortnite', 'Minecraft'] %}
+                    <option value="{{ g }}" {{ 'selected' if game_filter == g else '' }}>{{ g }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="filter-chip">
+                <select name="status" class="filter-chip__select" onchange="this.form.submit()">
+                    <option value="">Статус: Все</option>
+                    <option value="active" {{ 'selected' if status_filter == 'active' else '' }}>Активные</option>
+                    <option value="full" {{ 'selected' if status_filter == 'full' else '' }}>Полные</option>
+                </select>
+            </label>
+            <a href="{{ url_for('favorites') }}" class="btn-ghost btn-sm text-2xs">Сбросить фильтры</a>
+            <label class="filter-chip ml-auto">
+                <select name="sort" class="filter-chip__select" onchange="this.form.submit()">
+                    <option value="new" {{ 'selected' if sort != 'old' else '' }}>Сначала новые</option>
+                    <option value="old" {{ 'selected' if sort == 'old' else '' }}>Сначала старые</option>
+                </select>
+            </label>
+        </form>
+
+        <div class="favorite-wrap">
+            {% if lobbies %}
+                {% for lobby in lobbies %}
+                <div>
+                    {{ lobby_card(lobby, current_user, is_active=true, show_actions=true, members_count=members_counts.get(lobby.id, 0)) }}
+                    <div class="favorite-actions">
+                        <form method="POST" action="{{ url_for('toggle_favorite', lobby_id=lobby.id) }}">
+                            <button type="submit" class="btn-secondary btn-sm text-2xs">
+                                <i class="fas fa-star text-stat-yellow"></i> Убрать из избранного
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+            <div class="empty-state-card">
+                <div class="lobby-empty__icon"><i class="fas fa-heart"></i></div>
+                <h3 class="text-base font-semibold text-content-secondary">Избранное пусто</h3>
+                <p class="text-sm text-content-muted mt-2">Добавляйте лобби в избранное на странице поиска</p>
+                <a href="{{ url_for('index') }}" class="btn-primary mt-4">Найти лобби</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <aside class="right-rail">
+        <div class="rail-panel">
+            <div class="section-block__head">
+                <h3 class="section-title mb-0">Сохранённые поиски</h3>
+                <span class="badge">{{ saved_searches|length }}</span>
+            </div>
+            {% for s in saved_searches %}
+            <div class="saved-search">
+                <div class="lobby-rec__icon text-lg">🎮</div>
+                <div class="flex-1 min-w-0">
+                    <a href="{{ url_for('index', game=s.game or '', rank=s.rank or '', role=s.role or '', region=s.region or '', age=s.age or '') }}"
+                       class="text-xs font-semibold text-content-primary hover:text-accent-light truncate block">
+                        {{ s.name }}
+                    </a>
+                    <div class="text-2xs text-content-muted truncate">
+                        {{ [s.game, s.rank, s.role, s.region, s.age]|select|join(' · ') }}
+                    </div>
+                </div>
+                <form method="POST" action="{{ url_for('delete_saved_search', search_id=s.id) }}">
+                    <button type="submit" class="btn-icon min-w-0 h-8 w-8" title="Удалить поиск">
+                        <i class="fas fa-times text-2xs"></i>
+                    </button>
+                </form>
+            </div>
+            {% else %}
+            <p class="text-xs text-content-muted leading-relaxed">Сохраните фильтры на странице лобби, чтобы быстро возвращаться к нужному поиску.</p>
+            {% endfor %}
+            <a href="{{ url_for('index') }}" class="lobby-see-all mt-2">Найти лобби <i class="fas fa-arrow-right"></i></a>
+        </div>
+    </aside>
+</div>
+{% endblock %}

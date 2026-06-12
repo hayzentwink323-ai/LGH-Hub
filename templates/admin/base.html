@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block main_class %}main-content main-content--flush admin-shell{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+    <header class="admin-topbar">
+        <div class="admin-topbar__brand">
+            <a href="{{ url_for('admin_dashboard') }}" class="admin-topbar__logo">
+                <i class="fas fa-shield-halved"></i>
+                <span>Admin</span>
+            </a>
+            <span class="admin-topbar__badge">LFG Hub</span>
+        </div>
+        <nav class="admin-topbar__nav" aria-label="Админ-навигация">
+            <a href="{{ url_for('admin_dashboard') }}"
+               class="admin-topbar__link {{ 'admin-topbar__link--active' if active_admin_nav == 'dashboard' else '' }}">
+                Dashboard
+            </a>
+            <a href="{{ url_for('admin_users') }}"
+               class="admin-topbar__link {{ 'admin-topbar__link--active' if active_admin_nav == 'users' else '' }}">
+                Пользователи
+            </a>
+        </nav>
+        <a href="{{ url_for('overview') }}" class="admin-topbar__back">
+            <i class="fas fa-arrow-left"></i> На сайт
+        </a>
+    </header>
+
+    <main class="admin-page__content">
+        {% block admin_content %}{% endblock %}
+    </main>
+</div>
+{% endblock %}

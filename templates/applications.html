@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}LFG Hub — Мои заявки{% endblock %}
+{% set active_nav = 'applications' %}
+{% block main_class %}main-content main-content--flush{% endblock %}
+
+{% block content %}
+<div class="dashboard-page">
+    <div class="dashboard-page__main">
+        <header class="dashboard-page__header">
+            <h1 class="page-title">Мои заявки <i class="fas fa-paper-plane text-accent-light text-sm"></i></h1>
+            <p class="page-subtitle">Все отклики в лобби, входящие заявки и приглашения в одном месте.</p>
+        </header>
+
+        <section class="section-block">
+            <h2 class="section-title">Отправленные заявки</h2>
+            <div class="space-y-3">
+                {% for app_row in sent_applications %}
+                <a href="{{ url_for('lobby_detail', lobby_id=app_row.lobby_id) }}" class="card-interactive flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <div class="text-sm font-semibold text-content-primary">{{ app_row.lobby.game_name if app_row.lobby else 'Лобби' }}</div>
+                        <div class="text-xs text-content-muted">{{ app_row.role or 'Любая роль' }} · {{ app_row.created_at|time_ago }}</div>
+                    </div>
+                    <span class="badge {{ 'badge--active' if app_row.status == 'accepted' else 'badge--waiting' if app_row.status == 'pending' else '' }}">{{ app_row.status }}</span>
+                </a>
+                {% else %}
+                <div class="empty-state-card"><p class="text-sm text-content-muted">Вы пока не отправляли заявки.</p></div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="section-block">
+            <h2 class="section-title">Заявки в мои лобби</h2>
+            <div class="space-y-3">
+                {% for app_row in received_applications %}
+                <div class="card flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <div class="text-sm font-semibold text-content-primary">{{ app_row.user.username if app_row.user else 'Игрок' }}</div>
+                        <div class="text-xs text-content-muted">{{ app_row.lobby.game_name if app_row.lobby else 'Лобби' }} · {{ app_row.status }}</div>
+                    </div>
+                    {% if app_row.status == 'pending' %}
+                    <div class="flex gap-2">
+                        <form method="POST" action="{{ url_for('decide_lobby_application', lobby_id=app_row.lobby_id, application_id=app_row.id, action='accept') }}">
+                            <button class="btn-primary btn-sm">Принять</button>
+                        </form>
+                        <form method="POST" action="{{ url_for('decide_lobby_application', lobby_id=app_row.lobby_id, application_id=app_row.id, action='reject') }}">
+                            <button class="btn-secondary btn-sm">Отклонить</button>
+                        </form>
+                    </div>
+                    {% else %}
+                    <span class="badge">{{ app_row.status }}</span>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="empty-state-card"><p class="text-sm text-content-muted">Нет входящих заявок.</p></div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <aside class="right-rail">
+        <div class="rail-panel">
+            <h3 class="section-title">Приглашения</h3>
+            {% for invite in invites %}
+            <div class="activity-item">
+                <div class="activity-item__avatar"><i class="fas fa-envelope text-2xs"></i></div>
+                <div class="min-w-0 flex-1">
+                    <p class="activity-item__text">{{ invite.lobby.game_name if invite.lobby else 'Лобби' }} · {{ invite.status }}</p>
+                    {% if invite.status == 'pending' %}
+                    <div class="flex gap-2 mt-2">
+                        <form method="POST" action="{{ url_for('respond_lobby_invite', invite_id=invite.id, action='accept') }}">
+                            <button class="btn-primary btn-sm text-2xs">Принять</button>
+                        </form>
+                        <form method="POST" action="{{ url_for('respond_lobby_invite', invite_id=invite.id, action='reject') }}">
+                            <button class="btn-secondary btn-sm text-2xs">Отклонить</button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% else %}
+            <p class="text-xs text-content-muted">Нет приглашений.</p>
+            {% endfor %}
+        </div>
+    </aside>
+</div>
+{% endblock %}

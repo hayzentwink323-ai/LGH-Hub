@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}LFG Hub — Сезон{% endblock %}
+{% set active_nav = 'season' %}
+{% block main_class %}main-content main-content--flush{% endblock %}
+
+{% block content %}
+<div class="dashboard-page">
+    <div class="dashboard-page__main">
+        <header class="dashboard-page__header">
+            <h1 class="page-title">{{ season.name }} <i class="fas fa-medal text-accent-light text-sm"></i></h1>
+            <p class="page-subtitle">Сезонный прогресс, достижения и путь к лидерборду.</p>
+        </header>
+
+        <div class="stat-grid">
+            <div class="stat-card">
+                <div class="stat-card__label">Достижения</div>
+                <div class="stat-card__value">{{ achievements|length }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card__label">Открыто вами</div>
+                <div class="stat-card__value">{{ unlocked_ids|length }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card__label">Статус</div>
+                <div class="stat-card__value">{{ 'Live' if season.is_active else 'Closed' }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card__label">Лидерборд</div>
+                <a href="{{ url_for('leaderboard') }}" class="btn-primary btn-sm mt-3">Открыть</a>
+            </div>
+        </div>
+
+        <section class="section-block mt-6">
+            <h2 class="section-title">Достижения сезона</h2>
+            <div class="achievements-row">
+                {% for achievement in achievements %}
+                <div class="achievement-card {{ '' if achievement.id in unlocked_ids else 'achievement-card--locked' }}">
+                    <div class="achievement-card__icon">{{ achievement.icon or '🏆' }}</div>
+                    <div class="achievement-card__title">{{ achievement.title }}</div>
+                    <div class="achievement-card__sub">{{ achievement.description }}</div>
+                    <div class="badge mt-2">{{ achievement.points }} pts</div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <aside class="right-rail">
+        <div class="rail-panel">
+            <h3 class="section-title">Как прогрессировать</h3>
+            <p class="text-xs text-content-muted leading-relaxed">Создавайте лобби, играйте с тиммейтами, получайте trust-отметки и избегайте no-show.</p>
+        </div>
+    </aside>
+</div>
+{% endblock %}

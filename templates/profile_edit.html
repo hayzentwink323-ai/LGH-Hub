@@ -1,0 +1,477 @@
+{% extends "base.html" %}
+
+{% block title %}LFG Hub — Создание профиля{% endblock %}
+{% set active_nav = 'profile' %}
+{% block main_class %}main-content main-content--flush{% endblock %}
+
+{% block content %}
+<div class="profile-edit-layout">
+    <div class="profile-edit-main">
+        <header class="dashboard-page__header">
+            <h1 class="page-title">Создание профиля <i class="fas fa-sparkles text-accent-light text-sm"></i></h1>
+            <p class="page-subtitle">Расскажите о себе, чтобы находить идеальных тиммейтов и получать лучшие рекомендации.</p>
+        </header>
+
+        <div class="stepper">
+            <div class="stepper__step stepper__step--active">
+                <span class="stepper__dot">1</span>
+                <span>Профиль</span>
+            </div>
+            <div class="stepper__step">
+                <span class="stepper__dot">2</span>
+                <span>Предпочтения</span>
+            </div>
+            <div class="stepper__step">
+                <span class="stepper__dot">3</span>
+                <span>Готово</span>
+            </div>
+        </div>
+
+        <form method="POST" class="card-lg profile-form-card space-y-5" id="profile-form">
+            <div class="grid grid-cols-1 md:grid-cols-[7rem,1fr,1fr] gap-4">
+                <div class="form-group">
+                    <label class="form-label" for="avatar-input">Аватар</label>
+                    <div class="profile-avatar-uploader" id="avatar-uploader">
+                        <label class="profile-avatar-uploader__avatar profile-avatar-uploader__avatar--clickable"
+                               for="avatar-input"
+                               id="avatar-preview"
+                               title="Нажмите, чтобы выбрать фото">
+                            {% if user.avatar_url %}
+                            <img src="{{ user.avatar_url }}" alt="Аватар" id="avatar-preview-img">
+                            {% else %}
+                            <span id="avatar-preview-fallback">{{ user.username[0]|upper }}</span>
+                            {% endif %}
+                        </label>
+                        <input type="file"
+                               id="avatar-input"
+                               name="avatar"
+                               accept="image/jpeg,image/png,image/webp"
+                               class="sr-only">
+                        <button type="button"
+                                class="profile-avatar-uploader__edit"
+                                id="avatar-edit-btn"
+                                aria-label="Изменить аватар">
+                            <i class="fas fa-pen" id="avatar-edit-icon"></i>
+                            <i class="fas fa-spinner fa-spin hidden" id="avatar-edit-spinner" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <p class="text-2xs text-content-faint text-center">JPG, PNG или WebP · до 5 МБ</p>
+                    <p class="text-2xs text-content-faint text-center hidden" id="avatar-upload-status"></p>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="username">Никнейм</label>
+                    <input type="text" id="username" name="username" class="form-input" value="{{ user.username }}" required>
+                    <p class="text-2xs text-content-faint mt-1">От 3 до 36 символов.</p>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="display_name">Отображаемое имя</label>
+                    <input type="text" id="display_name" class="form-input" value="{{ user.username }}" readonly>
+                    <p class="text-2xs text-content-faint mt-1">Так вас будут видеть пользователи.</p>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="bio">О себе</label>
+                <textarea id="bio" name="bio" class="form-input min-h-[96px]" rows="4" maxlength="300"
+                          placeholder="Люблю командную игру, тактику и позитивную атмосферу.">{{ user.bio or '' }}</textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="form-group">
+                    <label class="form-label" for="region">Регион</label>
+                    <select id="region" name="region" class="form-input">
+                        {% for r in regions %}
+                        <option value="{{ r }}" {{ 'selected' if user.region == r else '' }}>{{ r }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Возраст / Часовой пояс</label>
+                    <div class="form-input flex items-center gap-2 text-content-muted">
+                        <i class="far fa-clock"></i> 23 года (GMT+3)
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Голосовой чат</label>
+                    <div class="form-input flex items-center gap-2 text-content-muted">
+                        <i class="fas fa-microphone"></i> Discord
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="main_game">Любимая игра</label>
+                <select id="main_game" name="main_game" class="form-input mb-3">
+                    <option value="">Выберите игру</option>
+                    {% for g in games %}
+                    <option value="{{ g }}" {{ 'selected' if user.main_game == g else '' }}>{{ g }}</option>
+                    {% endfor %}
+                </select>
+                <div class="game-select-grid" id="game-select-grid">
+                    {% for g in games %}
+                    <button type="button"
+                            class="game-select-card {{ 'game-select-card--on' if user.main_game == g else '' }}"
+                            data-game="{{ g }}">
+                        <div class="game-select-card__icon">{{ g[0] }}</div>
+                        <span>{{ g }}</span>
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="form-group">
+                    <label class="form-label" for="rank">Ваш ранг / уровень</label>
+                    <select id="rank" name="rank" class="form-input" data-current-rank="{{ user.rank or '' }}">
+                        <option value="">Сначала выберите игру</option>
+                    </select>
+                    <p class="text-2xs text-content-faint mt-1" id="rank-hint">Ранг подстраивается под выбранную игру.</p>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Стиль игры</label>
+                    <input type="hidden" name="play_style" id="play_style" value="{{ user.play_style or '' }}">
+                    <div class="tag-cloud" id="play-style-tags">
+                        {% for style_key, style_label in play_styles %}
+                        <button type="button"
+                                class="tag-selectable {{ 'tag-selectable--on' if user.play_style == style_key else '' }}"
+                                data-style="{{ style_key }}">
+                            {{ style_label }}
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            {% if is_premium %}
+            <div class="form-group profile-theme-picker">
+                <label class="form-label">Premium-оформление</label>
+                <p class="text-2xs text-content-faint mb-3">Рамка аватара и акцент профиля доступны на тарифах Pro и Elite.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <span class="text-xs text-content-muted block mb-2">Рамка аватара</span>
+                        <div class="theme-option-grid" id="theme-frame-options">
+                            {% for frame in theme_frames if frame != 'none' %}
+                            <label class="theme-option">
+                                <input type="radio" name="theme_frame" value="{{ frame }}" {{ 'checked' if user_theme.frame == frame else '' }}>
+                                <span class="theme-option__swatch theme-option__swatch--frame-{{ frame }}"></span>
+                                <span class="theme-option__label">{{ frame|capitalize }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div>
+                        <span class="text-xs text-content-muted block mb-2">Акцент профиля</span>
+                        <div class="theme-option-grid" id="theme-accent-options">
+                            {% for accent in theme_accents %}
+                            <label class="theme-option">
+                                <input type="radio" name="theme_accent" value="{{ accent }}" {{ 'checked' if user_theme.accent == accent else '' }}>
+                                <span class="theme-option__swatch theme-option__swatch--accent-{{ accent }}"></span>
+                                <span class="theme-option__label">{{ accent|capitalize }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="card text-sm text-content-muted">
+                <i class="fas fa-gem text-accent-light"></i>
+                Кастомизация рамок и цветов доступна на <a href="{{ url_for('premium') }}" class="text-accent-light hover:underline">тарифах Pro и Elite</a>.
+            </div>
+            {% endif %}
+
+            <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                <button type="submit" class="btn-primary btn-full"><i class="fas fa-save"></i> Сохранить профиль</button>
+                <a href="{{ url_for('profile') }}" class="btn-secondary btn-full">Отмена</a>
+            </div>
+        </form>
+    </div>
+
+    <aside class="profile-edit-preview">
+        <h3 class="section-title">Предпросмотр профиля</h3>
+        <div class="preview-card">
+            <div class="preview-card__banner"></div>
+            <div class="preview-card__body">
+                <div class="preview-card__avatar" id="preview-avatar">
+                    {% if user.avatar_url %}
+                    <img src="{{ user.avatar_url }}" alt="" id="preview-avatar-img">
+                    {% else %}
+                    <span id="preview-avatar-fallback">{{ user.username[0]|upper }}</span>
+                    {% endif %}
+                </div>
+                <div class="text-sm font-semibold text-content-primary" id="preview-username">{{ user.username }}</div>
+                <div class="text-2xs text-status-online mt-0.5"><span class="status-dot status-dot--online inline-block mr-1"></span>В сети</div>
+                <p class="text-xs text-content-secondary mt-2" id="preview-bio">{{ user.bio or 'Люблю командную игру, тактику и позитивную атмосферу.' }}</p>
+                <div class="tag-cloud mt-3" id="preview-tags">
+                    {% if user.region %}<span class="tag" data-preview="region">{{ user.region }}</span>{% endif %}
+                    {% if user.main_game %}<span class="tag tag--selected" data-preview="game">{{ user.main_game }}</span>{% endif %}
+                    {% if user.rank %}<span class="tag" data-preview="rank">{{ user.rank }}</span>{% endif %}
+                    {% if user.play_style %}
+                    {% for style_key, style_label in play_styles %}
+                    {% if user.play_style == style_key %}<span class="tag" data-preview="style">{{ style_label }}</span>{% endif %}
+                    {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<script>
+(function () {
+  const GAME_CONFIG = {{ profile_game_ranks | tojson }};
+  const PLAY_STYLE_LABELS = {
+    {% for style_key, style_label in play_styles %}
+    '{{ style_key }}': '{{ style_label }}'{% if not loop.last %},{% endif %}
+    {% endfor %}
+  };
+
+  const mainGameSelect = document.getElementById('main_game');
+  const rankSelect = document.getElementById('rank');
+  const playStyleInput = document.getElementById('play_style');
+  const playStyleTags = document.getElementById('play-style-tags');
+  const gameCards = document.querySelectorAll('#game-select-grid .game-select-card');
+  const savedRank = rankSelect.getAttribute('data-current-rank') || '';
+  const avatarInput = document.getElementById('avatar-input');
+  const avatarEditBtn = document.getElementById('avatar-edit-btn');
+  const avatarPreview = document.getElementById('avatar-preview');
+  const avatarUploadStatus = document.getElementById('avatar-upload-status');
+  const avatarEditIcon = document.getElementById('avatar-edit-icon');
+  const avatarEditSpinner = document.getElementById('avatar-edit-spinner');
+  const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
+  const ALLOWED_AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+  function setAvatarPreview(container, url, fallbackLetter) {
+    if (!container) return;
+    container.innerHTML = '';
+    if (url) {
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = 'Аватар';
+      img.id = container.id === 'avatar-preview' ? 'avatar-preview-img' : 'preview-avatar-img';
+      img.className = 'user-avatar__img';
+      container.appendChild(img);
+      return;
+    }
+    const span = document.createElement('span');
+    span.id = container.id === 'avatar-preview' ? 'avatar-preview-fallback' : 'preview-avatar-fallback';
+    span.className = 'user-avatar__fallback';
+    span.textContent = (fallbackLetter || '?')[0].toUpperCase();
+    container.appendChild(span);
+  }
+
+  function setAvatarUploading(isUploading) {
+    avatarEditBtn?.toggleAttribute('disabled', isUploading);
+    avatarInput?.toggleAttribute('disabled', isUploading);
+    avatarEditIcon?.classList.toggle('hidden', isUploading);
+    avatarEditSpinner?.classList.toggle('hidden', !isUploading);
+    if (avatarUploadStatus) {
+      avatarUploadStatus.classList.toggle('hidden', !isUploading);
+      avatarUploadStatus.textContent = isUploading ? 'Загрузка аватара...' : '';
+    }
+  }
+
+  function uploadAvatarFile(file) {
+    const formData = new FormData();
+    formData.append('avatar', file);
+    setAvatarUploading(true);
+
+    return fetch('{{ avatar_upload_url }}', {
+      method: 'POST',
+      body: formData,
+      credentials: 'same-origin',
+    })
+      .then(function (response) {
+        return response.json().then(function (data) {
+          if (!response.ok || !data.ok) {
+            const errorMap = {
+              file_required: 'Выберите файл изображения.',
+              file_too_large: 'Файл слишком большой. Максимум 5 МБ.',
+              invalid_file_type: 'Поддерживаются только JPG, PNG и WebP.',
+            };
+            throw new Error(errorMap[data.error] || 'Не удалось загрузить аватар.');
+          }
+          return data;
+        });
+      })
+      .finally(function () {
+        setAvatarUploading(false);
+      });
+  }
+
+  function handleAvatarSelection(file) {
+    if (!file) return;
+
+    if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
+      LFG.toast('Поддерживаются только JPG, PNG и WebP.');
+      return;
+    }
+    if (file.size > MAX_AVATAR_SIZE) {
+      LFG.toast('Файл слишком большой. Максимум 5 МБ.');
+      return;
+    }
+
+    const localPreviewUrl = URL.createObjectURL(file);
+    const fallbackLetter = document.getElementById('username')?.value || '{{ user.username }}';
+    setAvatarPreview(avatarPreview, localPreviewUrl, fallbackLetter);
+    setAvatarPreview(document.getElementById('preview-avatar'), localPreviewUrl, fallbackLetter);
+
+    uploadAvatarFile(file)
+      .then(function (data) {
+        URL.revokeObjectURL(localPreviewUrl);
+        setAvatarPreview(avatarPreview, data.avatar_url, fallbackLetter);
+        setAvatarPreview(document.getElementById('preview-avatar'), data.avatar_url, fallbackLetter);
+        LFG.toast('Аватар обновлён');
+      })
+      .catch(function (error) {
+        URL.revokeObjectURL(localPreviewUrl);
+        const fallbackLetterNow = document.getElementById('username')?.value || '{{ user.username }}';
+        const currentUrl = '{{ user.avatar_url or "" }}';
+        setAvatarPreview(avatarPreview, currentUrl || '', fallbackLetterNow);
+        setAvatarPreview(document.getElementById('preview-avatar'), currentUrl || '', fallbackLetterNow);
+        LFG.toast(error.message || 'Не удалось загрузить аватар');
+      });
+  }
+
+  avatarEditBtn?.addEventListener('click', function () {
+    avatarInput?.click();
+  });
+
+  avatarInput?.addEventListener('change', function () {
+    const file = avatarInput.files && avatarInput.files[0];
+    handleAvatarSelection(file);
+    avatarInput.value = '';
+  });
+
+  function populateRanks(game, preferredRank) {
+    const ranks = GAME_CONFIG[game] || [];
+    const currentValue = preferredRank || rankSelect.value;
+
+    rankSelect.innerHTML = '';
+    if (!game) {
+      rankSelect.innerHTML = '<option value="">Сначала выберите игру</option>';
+      rankSelect.disabled = true;
+      return;
+    }
+
+    rankSelect.disabled = false;
+    rankSelect.appendChild(new Option('Выберите ранг', ''));
+
+    ranks.forEach(function (rank) {
+      const option = new Option(rank, rank);
+      if (rank === currentValue) option.selected = true;
+      rankSelect.appendChild(option);
+    });
+
+    if (currentValue && !ranks.includes(currentValue)) {
+      const legacy = new Option(currentValue + ' (сохранённый)', currentValue, true, true);
+      rankSelect.insertBefore(legacy, rankSelect.options[1] || null);
+    }
+  }
+
+  function setActiveGameCard(game) {
+    gameCards.forEach(function (card) {
+      card.classList.toggle('game-select-card--on', card.getAttribute('data-game') === game);
+    });
+  }
+
+  function updatePreview() {
+    const username = document.getElementById('username');
+    const bio = document.getElementById('bio');
+    const region = document.getElementById('region');
+    const previewUsername = document.getElementById('preview-username');
+    const previewAvatar = document.getElementById('preview-avatar');
+    const previewBio = document.getElementById('preview-bio');
+    const previewTags = document.getElementById('preview-tags');
+
+    if (username && previewUsername) {
+      previewUsername.textContent = username.value || '{{ user.username }}';
+      if (previewAvatar && !previewAvatar.querySelector('img')) {
+        setAvatarPreview(previewAvatar, '', username.value || '{{ user.username }}');
+      }
+    }
+    if (bio && previewBio) {
+      previewBio.textContent = bio.value || 'Люблю командную игру, тактику и позитивную атмосферу.';
+    }
+
+    if (!previewTags) return;
+    previewTags.innerHTML = '';
+
+    if (region && region.value) {
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = region.value;
+      previewTags.appendChild(tag);
+    }
+
+    if (mainGameSelect && mainGameSelect.value) {
+      const gameTag = document.createElement('span');
+      gameTag.className = 'tag tag--selected';
+      gameTag.textContent = mainGameSelect.value;
+      previewTags.appendChild(gameTag);
+    }
+
+    if (rankSelect && rankSelect.value) {
+      const rankTag = document.createElement('span');
+      rankTag.className = 'tag';
+      rankTag.textContent = rankSelect.value;
+      previewTags.appendChild(rankTag);
+    }
+
+    if (playStyleInput && playStyleInput.value && PLAY_STYLE_LABELS[playStyleInput.value]) {
+      const styleTag = document.createElement('span');
+      styleTag.className = 'tag';
+      styleTag.textContent = PLAY_STYLE_LABELS[playStyleInput.value];
+      previewTags.appendChild(styleTag);
+    }
+  }
+
+  function onGameChange(game) {
+    populateRanks(game, savedRank && mainGameSelect.value === '{{ user.main_game or '' }}' ? savedRank : '');
+    setActiveGameCard(game);
+    updatePreview();
+  }
+
+  mainGameSelect?.addEventListener('change', function () {
+    onGameChange(this.value);
+  });
+
+  gameCards.forEach(function (card) {
+    card.addEventListener('click', function () {
+      const game = card.getAttribute('data-game');
+      mainGameSelect.value = game;
+      onGameChange(game);
+    });
+  });
+
+  rankSelect?.addEventListener('change', updatePreview);
+  document.getElementById('region')?.addEventListener('change', updatePreview);
+  document.getElementById('username')?.addEventListener('input', updatePreview);
+  document.getElementById('bio')?.addEventListener('input', updatePreview);
+
+  playStyleTags?.querySelectorAll('[data-style]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const style = btn.getAttribute('data-style');
+      const isActive = btn.classList.contains('tag-selectable--on');
+
+      playStyleTags.querySelectorAll('[data-style]').forEach(function (el) {
+        el.classList.remove('tag-selectable--on');
+      });
+
+      if (isActive) {
+        playStyleInput.value = '';
+      } else {
+        btn.classList.add('tag-selectable--on');
+        playStyleInput.value = style;
+      }
+      updatePreview();
+    });
+  });
+
+  onGameChange(mainGameSelect?.value || '');
+  updatePreview();
+})();
+</script>
+{% endblock %}

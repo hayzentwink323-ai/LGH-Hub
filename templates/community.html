@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block title %}LFG Hub — Сообщество{% endblock %}
+{% set active_nav = 'community' %}
+{% block main_class %}main-content main-content--flush{% endblock %}
+
+{% block content %}
+<div class="dashboard-page">
+    <div class="dashboard-page__main">
+        <header class="dashboard-page__header">
+            <h1 class="page-title">Сообщество <i class="fas fa-users text-accent-light text-sm"></i></h1>
+            <p class="page-subtitle">Тиммейты, заявки в лобби и приглашения в одном месте.</p>
+        </header>
+
+        <div class="lobby-game-tabs page-tabs">
+            <a href="{{ url_for('community', tab='teammates') }}"
+               class="lobby-game-tab {{ 'lobby-game-tab--active' if active_tab == 'teammates' else '' }}">
+                <i class="fas fa-user-friends text-2xs"></i>
+                Тиммейты
+            </a>
+            <a href="{{ url_for('community', tab='applications') }}"
+               class="lobby-game-tab {{ 'lobby-game-tab--active' if active_tab == 'applications' else '' }}">
+                <i class="fas fa-paper-plane text-2xs"></i>
+                Заявки
+                {% set pending_apps = sent_applications|selectattr('status', 'eq', 'pending')|list|length + received_applications|selectattr('status', 'eq', 'pending')|list|length %}
+                {% if pending_apps %}
+                <span class="lobby-game-tab__count">{{ pending_apps }}</span>
+                {% endif %}
+            </a>
+            <a href="{{ url_for('community', tab='invites') }}"
+               class="lobby-game-tab {{ 'lobby-game-tab--active' if active_tab == 'invites' else '' }}">
+                <i class="fas fa-envelope text-2xs"></i>
+                Приглашения
+                {% set pending_invites = invites|selectattr('status', 'eq', 'pending')|list|length %}
+                {% if pending_invites %}
+                <span class="lobby-game-tab__count">{{ pending_invites }}</span>
+                {% endif %}
+            </a>
+        </div>
+
+        {% if active_tab == 'teammates' %}
+        <section class="section-block">
+            <h2 class="section-title">Мои тиммейты</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                {% for friend in friends %}
+                <a href="{{ url_for('profile_view', user_id=friend.id) }}" class="card-interactive flex items-center gap-3">
+                    <div class="activity-item__avatar">{{ friend.username[0]|upper }}</div>
+                    <div class="min-w-0">
+                        <div class="text-sm font-semibold text-content-primary truncate">{{ friend.username }}</div>
+                        <div class="text-xs text-content-muted truncate">{{ friend.main_game or 'LFG игрок' }} · {{ trust_score_for_user(friend) }} trust</div>
+                    </div>
+                </a>
+                {% else %}
+                <div class="empty-state-card md:col-span-2 xl:col-span-3">
+                    <p class="text-sm text-content-muted">Пока нет тиммейтов. Откройте профиль игрока и отправьте заявку.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="section-block">
+            <h2 class="section-title">Рекомендации игроков</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                {% for user in suggested %}
+                <div class="card flex items-center justify-between gap-3">
+                    <a href="{{ url_for('profile_view', user_id=user.id) }}" class="flex items-center gap-3 min-w-0">
+                        <div class="activity-item__avatar">{{ user.username[0]|upper }}</div>
+                        <div class="min-w-0">
+                            <div class="text-sm font-semibold text-content-primary truncate">{{ user.username }}</div>
+                            <div class="text-xs text-content-muted truncate">{{ user.main_game or 'LFG игрок' }}</div>
+                        </div>
+                    </a>
+                    <form method="POST" action="{{ url_for('send_friend_request', user_id=user.id) }}">
+                        <button type="submit" class="btn-secondary btn-sm text-2xs">Добавить</button>
+                    </form>
+                </div>
+                {% else %}
+                <p class="text-sm text-content-muted">Нет новых рекомендаций.</p>
+                {% endfor %}
+            </div>
+        </section>
+        {% elif active_tab == 'applications' %}
+        <section class="section-block">
+            <h2 class="section-title">Отправленные заявки</h2>
+            <div class="space-y-3">
+                {% for app_row in sent_applications %}
+                <a href="{{ url_for('lobby_detail', lobby_id=app_row.lobby_id) }}" class="card-interactive flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <div class="text-sm font-semibold text-content-primary">{{ app_row.lobby.game_name if app_row.lobby else 'Лобби' }}</div>
+                        <div class="text-xs text-content-muted">{{ app_row.role or 'Любая роль' }} · {{ app_row.created_at|time_ago }}</div>
+                    </div>
+                    <span class="badge {{ 'badge--active' if app_row.status == 'accepted' else 'badge--waiting' if app_row.status == 'pending' else '' }}">{{ app_row.status }}</span>
+                </a>
+                {% else %}
+                <div class="empty-state-card"><p class="text-sm text-content-muted">Вы пока не отправляли заявки.</p></div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="section-block">
+            <h2 class="section-title">Заявки в мои лобби</h2>
+            <div class="space-y-3">
+                {% for app_row in received_applications %}
+                <div class="card flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <div class="text-sm font-semibold text-content-primary">{{ app_row.user.username if app_row.user else 'Игрок' }}</div>
+                        <div class="text-xs text-content-muted">{{ app_row.lobby.game_name if app_row.lobby else 'Лобби' }} · {{ app_row.status }}</div>
+                    </div>
+                    {% if app_row.status == 'pending' %}
+                    <div class="flex gap-2">
+                        <form method="POST" action="{{ url_for('decide_lobby_application', lobby_id=app_row.lobby_id, application_id=app_row.id, action='accept') }}">
+                            <button class="btn-primary btn-sm">Принять</button>
+                        </form>
+                        <form method="POST" action="{{ url_for('decide_lobby_application', lobby_id=app_row.lobby_id, application_id=app_row.id, action='reject') }}">
+                            <button class="btn-secondary btn-sm">Отклонить</button>
+                        </form>
+                    </div>
+                    {% else %}
+                    <span class="badge">{{ app_row.status }}</span>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="empty-state-card"><p class="text-sm text-content-muted">Нет входящих заявок.</p></div>
+                {% endfor %}
+            </div>
+        </section>
+        {% else %}
+        <section class="section-block">
+            <h2 class="section-title">Приглашения в лобби</h2>
+            <div class="space-y-3">
+                {% for invite in invites %}
+                <div class="card flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="activity-item__avatar"><i class="fas fa-envelope text-2xs"></i></div>
+                        <div class="min-w-0">
+                            <div class="text-sm font-semibold text-content-primary">{{ invite.lobby.game_name if invite.lobby else 'Лобби' }}</div>
+                            <div class="text-xs text-content-muted">{{ invite.status }} · {{ invite.created_at|time_ago }}</div>
+                        </div>
+                    </div>
+                    {% if invite.status == 'pending' %}
+                    <div class="flex gap-2">
+                        <form method="POST" action="{{ url_for('respond_lobby_invite', invite_id=invite.id, action='accept') }}">
+                            <button class="btn-primary btn-sm">Принять</button>
+                        </form>
+                        <form method="POST" action="{{ url_for('respond_lobby_invite', invite_id=invite.id, action='reject') }}">
+                            <button class="btn-secondary btn-sm">Отклонить</button>
+                        </form>
+                    </div>
+                    {% else %}
+                    <span class="badge">{{ invite.status }}</span>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="empty-state-card"><p class="text-sm text-content-muted">Нет приглашений.</p></div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+    </div>
+
+    <aside class="right-rail">
+        {% if active_tab == 'teammates' %}
+        <div class="rail-panel">
+            <h3 class="section-title">Входящие заявки</h3>
+            {% for row in incoming %}
+            <div class="activity-item">
+                <div class="activity-item__avatar">{{ row.requester.username[0]|upper }}</div>
+                <div class="min-w-0 flex-1">
+                    <p class="activity-item__text"><strong>{{ row.requester.username }}</strong> хочет в тиммейты</p>
+                    <div class="flex gap-2 mt-2">
+                        <form method="POST" action="{{ url_for('respond_friend_request', friendship_id=row.id, action='accept') }}">
+                            <button class="btn-primary btn-sm text-2xs">Принять</button>
+                        </form>
+                        <form method="POST" action="{{ url_for('respond_friend_request', friendship_id=row.id, action='reject') }}">
+                            <button class="btn-secondary btn-sm text-2xs">Отклонить</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <p class="text-xs text-content-muted">Нет входящих заявок.</p>
+            {% endfor %}
+        </div>
+        <div class="rail-panel">
+            <h3 class="section-title">Исходящие</h3>
+            {% for row in outgoing %}
+            <div class="text-xs text-content-muted py-2 border-b border-line last:border-0">
+                {{ row.addressee.username }} · ожидает ответа
+            </div>
+            {% else %}
+            <p class="text-xs text-content-muted">Нет ожидающих заявок.</p>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="rail-panel">
+            <h3 class="section-title mb-3">Быстрые ссылки</h3>
+            <div class="quick-actions">
+            <a href="{{ url_for('community', tab='teammates') }}" class="quick-action">
+                <div class="quick-action__icon quick-action__icon--green"><i class="fas fa-user-friends"></i></div>
+                <div class="min-w-0">
+                    <div class="quick-action__title">Тиммейты</div>
+                    <div class="quick-action__desc">{{ friends|length }} в списке</div>
+                </div>
+            </a>
+            <a href="{{ url_for('community', tab='applications') }}" class="quick-action">
+                <div class="quick-action__icon quick-action__icon--blue"><i class="fas fa-paper-plane"></i></div>
+                <div class="min-w-0">
+                    <div class="quick-action__title">Заявки</div>
+                    <div class="quick-action__desc">Отправленные и входящие</div>
+                </div>
+            </a>
+            <a href="{{ url_for('notifications') }}" class="quick-action">
+                <div class="quick-action__icon quick-action__icon--accent"><i class="fas fa-bell"></i></div>
+                <div class="min-w-0">
+                    <div class="quick-action__title">Уведомления</div>
+                    <div class="quick-action__desc">Вся активность аккаунта</div>
+                </div>
+            </a>
+            </div>
+        </div>
+        {% endif %}
+    </aside>
+</div>
+{% endblock %}

@@ -4,59 +4,48 @@
 
 {% block content %}
 <div class="auth-container">
-    <div class="auth-card animate-fade-in">
-
-        <!-- Title -->
+    <div class="auth-card">
         <div class="auth-title">
             <h1><i class="fas fa-user-plus"></i> Регистрация</h1>
             <p>Создайте аккаунт для поиска тимейтов</p>
         </div>
 
-        <!-- Form -->
-        <form method="POST" style="display: flex; flex-direction: column; gap: 1.25rem;">
+        <form method="POST" class="auth-form">
             <div>
                 <label class="form-label"><i class="fas fa-user"></i> Имя пользователя</label>
-                <input type="text" name="username" required
-                       class="form-input"
-                       placeholder="Введите никнейм">
+                <input type="text" name="username" required class="form-input" placeholder="Введите никнейм">
             </div>
-
+            <div>
+                <label class="form-label"><i class="fas fa-envelope"></i> Email</label>
+                <input type="email" name="email" required class="form-input" placeholder="Введите email">
+            </div>
             <div>
                 <label class="form-label"><i class="fas fa-lock"></i> Пароль</label>
-                <input type="password" name="password" required
-                       class="form-input"
-                       placeholder="Минимум 4 символа">
+                <input type="password" name="password" required class="form-input" placeholder="Минимум 4 символа">
             </div>
-
             <div>
                 <label class="form-label"><i class="fas fa-check-circle"></i> Подтверждение пароля</label>
-                <input type="password" name="password_confirm" required
-                       class="form-input"
-                       placeholder="Повторите пароль">
+                <input type="password" name="password_confirm" required class="form-input" placeholder="Повторите пароль">
             </div>
-
             <button type="submit" class="btn btn-primary btn-full btn-lg">
                 <i class="fas fa-user-plus"></i> Зарегистрироваться
             </button>
         </form>
 
-        <div style="text-align: center; margin-top: 1.5rem;">
-            <p style="color: var(--text-muted); font-size: 0.875rem; margin: 0;">
+        <div class="auth-footer">
+            <p>
                 Уже есть аккаунт?
-                <a href="{{ url_for('login') }}" style="color: var(--accent-primary); text-decoration: none; font-weight: 600; transition: color 0.2s;"
-                   onmouseover="this.style.color='#a5b4fc'" onmouseout="this.style.color='var(--accent-primary)'">
+                <a href="{{ url_for('login') }}" class="auth-link">
                     Войти <i class="fas fa-arrow-right"></i>
                 </a>
             </p>
         </div>
 
-        <!-- Back -->
-        <div style="text-align: center; margin-top: 1rem;">
-            <a href="{{ url_for('index') }}" class="back-link" style="justify-content: center; margin-bottom: 0;">
+        <div class="auth-footer">
+            <a href="{{ url_for('index') }}" class="back-link justify-center">
                 <i class="fas fa-arrow-left"></i> На главную
             </a>
         </div>
-
     </div>
 </div>
 {% endblock %}

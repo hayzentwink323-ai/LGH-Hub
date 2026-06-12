@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}LFG Hub — Настройки{% endblock %}
+{% set active_nav = 'settings' %}
+{% block main_class %}main-content main-content--flush{% endblock %}
+
+{% block content %}
+<div class="dashboard-page dashboard-page--single">
+    <div class="dashboard-page__main max-w-3xl">
+        <header class="dashboard-page__header">
+            <h1 class="page-title">Настройки <i class="fas fa-cog text-content-muted text-sm"></i></h1>
+            <p class="page-subtitle">Уведомления, приватность и параметры аккаунта.</p>
+        </header>
+
+        <section class="card p-5 mb-4">
+            <h2 class="section-title mb-4">Уведомления</h2>
+            {% for item in notification_items %}
+            <div class="toggle-row">
+                <div>
+                    <div class="toggle-row__label">{{ item.label }}</div>
+                    <div class="text-2xs text-content-muted mt-0.5">{{ item.description }}</div>
+                </div>
+                <button type="button"
+                        class="toggle {{ 'toggle--on' if item.enabled else '' }}"
+                        data-toggle-setting="{{ item.key }}"
+                        aria-label="{{ item.label }}">
+                    <span class="toggle__knob"></span>
+                </button>
+            </div>
+            {% endfor %}
+        </section>
+
+        <section class="card p-5 mb-4">
+            <h2 class="section-title mb-4">Приватность</h2>
+            {% for item in privacy_items %}
+            <div class="toggle-row">
+                <div>
+                    <div class="toggle-row__label">{{ item.label }}</div>
+                    <div class="text-2xs text-content-muted mt-0.5">{{ item.description }}</div>
+                </div>
+                <button type="button"
+                        class="toggle {{ 'toggle--on' if item.enabled else '' }}"
+                        data-toggle-setting="{{ item.key }}"
+                        aria-label="{{ item.label }}">
+                    <span class="toggle__knob"></span>
+                </button>
+            </div>
+            {% endfor %}
+        </section>
+
+        <section class="card p-5">
+            <h2 class="section-title mb-4">Аккаунт</h2>
+            <div class="space-y-3">
+                <div class="flex items-center justify-between gap-4">
+                    <div>
+                        <div class="text-sm font-medium text-content-primary">Email</div>
+                        <div class="text-xs text-content-muted">{{ user.email or 'Не указан' }}</div>
+                    </div>
+                    <button type="button" class="btn-secondary btn-sm" onclick="LFG.togglePanel('email-panel')">Изменить</button>
+                </div>
+                <form id="email-panel" method="POST" action="{{ url_for('settings') }}" class="hidden space-y-2 pt-2 border-t border-line-subtle">
+                    <input type="hidden" name="action" value="update_email">
+                    <input type="email" name="email" class="form-input" value="{{ user.email or '' }}" placeholder="noviy@email.com" required>
+                    <button type="submit" class="btn-primary btn-sm">Сохранить email</button>
+                </form>
+
+                <div class="flex items-center justify-between gap-4 pt-2">
+                    <div>
+                        <div class="text-sm font-medium text-content-primary">Пароль</div>
+                        <div class="text-xs text-content-muted">Измените пароль для входа</div>
+                    </div>
+                    <button type="button" class="btn-secondary btn-sm" onclick="LFG.togglePanel('password-panel')">Сменить</button>
+                </div>
+                <form id="password-panel" method="POST" action="{{ url_for('settings') }}" class="hidden space-y-2 pt-2 border-t border-line-subtle">
+                    <input type="hidden" name="action" value="update_password">
+                    <input type="password" name="password" class="form-input" placeholder="Новый пароль" minlength="4" required>
+                    <input type="password" name="password_confirm" class="form-input" placeholder="Повторите пароль" minlength="4" required>
+                    <button type="submit" class="btn-primary btn-sm">Сохранить пароль</button>
+                </form>
+
+                <div class="pt-3 border-t border-border-subtle">
+                    <a href="{{ url_for('logout') }}" class="btn-ghost text-stat-pink text-sm">
+                        <i class="fas fa-sign-out-alt"></i> Выйти из аккаунта
+                    </a>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

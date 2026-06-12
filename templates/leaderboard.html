@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}LFG Hub — Лидерборд{% endblock %}
+{% set active_nav = 'overview' %}
+{% block main_class %}main-content main-content--flush{% endblock %}
+
+{% block content %}
+<div class="dashboard-page">
+    <div class="dashboard-page__main">
+        <header class="dashboard-page__header">
+            <h1 class="page-title">Лидерборд сезона <i class="fas fa-trophy text-accent-light text-sm"></i></h1>
+            <p class="page-subtitle">{{ season.name }} · очки считаются из лобби, участия, принятых заявок, trust score и достижений.</p>
+        </header>
+
+        <div class="leaderboard-card">
+            <div class="leaderboard-list">
+                {% for row in leaders %}
+                <a href="{{ url_for('profile_view', user_id=row.user.id) }}"
+                   class="leaderboard-row">
+                    <div class="leaderboard-rank">#{{ loop.index }}</div>
+
+                    <div class="leaderboard-player">
+                        <div class="leaderboard-avatar">{{ row.user.username[0]|upper }}</div>
+                        <div class="leaderboard-player__text">
+                            <div class="leaderboard-player__name">{{ row.user.username }}</div>
+                            <div class="leaderboard-player__sub">{{ row.user.main_game or 'LFG игрок' }}</div>
+                        </div>
+                    </div>
+
+                    <div class="leaderboard-metrics">
+                        <span class="leaderboard-metric leaderboard-metric--primary">{{ row.points }} pts</span>
+                        <span class="leaderboard-metric">{{ row.reputation_score }} trust</span>
+                        <span class="leaderboard-metric">{{ row.lobbies_created }} создано</span>
+                        <span class="leaderboard-metric">{{ row.lobbies_joined }} участий</span>
+                    </div>
+                </a>
+                {% else %}
+                <div class="empty-state-card">
+                    <p class="text-sm text-content-muted">Пока нет данных сезона.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <aside class="right-rail">
+        <div class="rail-panel">
+            <h3 class="section-title">Как набрать очки</h3>
+            <div class="space-y-2 text-xs text-content-muted leading-relaxed">
+                <p>Создавайте лобби, участвуйте в матчах, получайте положительные отметки и открывайте достижения.</p>
+                <p>No-show снижает trust score, поэтому лидерборд поощряет надёжных игроков.</p>
+            </div>
+        </div>
+    </aside>
+</div>
+{% endblock %}

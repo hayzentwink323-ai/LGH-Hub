@@ -1,0 +1,195 @@
+{% macro lobby_card(lobby, current_user, is_active=true, show_actions=true, members_count=0, max_players=5) %}
+{% set game_key_map = {
+    'CS2': 'cs2.png',
+    'Dota 2': 'dota2.png',
+    'Fortnite': 'fortnite.png',
+    'Minecraft': 'minecraft.png',
+    'Valorant': 'valorant.png'
+} %}
+{% set game_img_file = game_key_map.get(lobby.game_name, '') %}
+{% set rank_text = lobby.rank_display() %}
+{% set rank_color = get_rank_color(lobby.game_name, rank_text) %}
+{% set region_text = lobby.region_display() %}
+{% set age_text = lobby.age_display() %}
+{% set is_adult_age = lobby.age_restriction and lobby.age_restriction >= 18 %}
+{% set needed_role = lobby.role_needed %}
+{% set card_max_players = lobby.max_players or max_players %}
+{% set visible_players = members_count + (1 if lobby.creator else 0) %}
+{% set is_full = visible_players >= card_max_players %}
+{% set is_application_lobby = lobby.join_policy == 'applications' %}
+{% set is_specific_role = lobby_role_is_specific(needed_role) %}
+{% set creator_tier = effective_subscription_tier(lobby.creator) if lobby.creator else 'free' %}
+{% set is_boosted_lobby = is_lobby_boosted(lobby) %}
+{% set creator_initial = lobby.creator.username[0]|upper if lobby.creator and lobby.creator.username else '?' %}
+
+{% set selected_role = needed_role %}
+{% if needed_role == 'AWPer' %}
+{% set selected_role = 'AWP' %}
+{% elif needed_role == 'Rifler' %}
+{% set selected_role = 'Рифлер' %}
+{% elif needed_role == 'Duelist' %}
+{% set selected_role = 'Дуэлист' %}
+{% elif needed_role == 'Builder' and lobby.game_name == 'Fortnite' %}
+{% set selected_role = 'Билдер' %}
+{% elif needed_role == 'Builder' %}
+{% set selected_role = 'Строитель' %}
+{% elif needed_role == 'Support' and lobby.game_name == 'Dota 2' %}
+{% set selected_role = 'Саппорт' %}
+{% elif needed_role == 'Support' %}
+{% set selected_role = 'Поддержка' %}
+{% endif %}
+
+{% set lobby_desc = lobby.game_name %}
+{% if lobby.mode %}
+{% set lobby_desc = lobby.mode ~ ' — ' ~ ('Ищем ' ~ selected_role if is_specific_role else 'Собираем команду') %}
+{% elif is_specific_role %}
+{% set lobby_desc = 'Ищем ' ~ selected_role ~ ' · ' ~ lobby.game_name %}
+{% else %}
+{% set lobby_desc = 'Собираем команду · ' ~ lobby.game_name %}
+{% endif %}
+
+<article class="lobby-card lobby-card--hero {{ 'lobby-card--active' if is_active and not is_full else 'lobby-card--inactive' }}{% if creator_tier == 'elite' %} lobby-card--elite-owner{% elif creator_tier == 'pro' %} lobby-card--pro-owner{% endif %}{% if is_boosted_lobby %} lobby-card--boosted{% endif %} animate-fade-in-up">
+    <a href="{{ url_for('lobby_detail', lobby_id=lobby.id) }}" class="lobby-card__media" aria-label="Открыть лобби {{ lobby.game_name }}">
+        {% if game_img_file %}
+        <img src="{{ url_for('static', filename='images/' + game_img_file) }}"
+             alt="{{ lobby.game_name }}"
+             loading="lazy"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+        <span class="lobby-card__media-fallback" style="display:none;">
+            <i class="fas fa-gamepad"></i>
+        </span>
+        {% else %}
+        <span class="lobby-card__media-fallback">
+            <i class="fas fa-gamepad"></i>
+        </span>
+        {% endif %}
+        <span class="lobby-card__media-badge">{{ lobby.game_name }}</span>
+    </a>
+
+    <div class="lobby-card__body">
+        <div class="lobby-card__head">
+            <h3 class="lobby-card__title">
+                <a href="{{ url_for('lobby_detail', lobby_id=lobby.id) }}" class="lobby-card__title-link">{{ lobby.game_name }}</a>
+            </h3>
+            {% if is_full %}
+            <span class="lobby-card__status lobby-card__status--closed">
+                <span class="status-dot status-dot--warning"></span> Заполнено
+            </span>
+            {% else %}
+            <span class="lobby-card__status">
+                <span class="status-dot status-dot--online"></span> Активно
+            </span>
+            {% endif %}
+            {% if creator_tier == 'elite' %}
+            <span class="lobby-card__tier-icon lobby-card__tier-icon--elite" title="Elite"><i class="fas fa-crown"></i></span>
+            {% elif creator_tier == 'pro' %}
+            <span class="lobby-card__tier-icon lobby-card__tier-icon--pro" title="Pro"><i class="fas fa-gem"></i></span>
+            {% endif %}
+            {% if is_boosted_lobby %}
+            <span class="lobby-card__boost-pill"><i class="fas fa-rocket"></i> Boost</span>
+            {% endif %}
+        </div>
+
+        <p class="lobby-card__desc">{{ lobby_desc }}</p>
+
+        <div class="lobby-card__roles">
+            {% for role in lobby_roles_for_game(lobby.game_name) %}
+            <span class="lobby-card__role{% if lobby_role_is_highlighted(role, needed_role, lobby.game_name) %} lobby-card__role--active{% endif %}">{{ role }}</span>
+            {% endfor %}
+            {% if is_application_lobby %}
+            <span class="lobby-card__role lobby-card__role--tag">По заявкам</span>
+            {% endif %}
+        </div>
+
+        <div class="lobby-card__meta">
+            <span class="lobby-card__meta-item lobby-card__meta-item--rank" style="--rank-color: {{ rank_color }};">
+                <i class="fas fa-trophy text-2xs"></i> {{ rank_text }}
+            </span>
+            <span class="lobby-card__meta-item">
+                <i class="fas fa-globe-americas text-2xs"></i> {{ region_text }}
+            </span>
+            <span class="lobby-card__meta-item {{ 'lobby-card__meta-item--age' if is_adult_age else '' }}">
+                <i class="fas fa-user-shield text-2xs"></i> {{ age_text }}
+            </span>
+        </div>
+    </div>
+
+    <div class="lobby-card__actions-col">
+        <div class="lobby-card__aside-head">
+            {% if lobby.creator %}
+            <a href="{{ url_for('profile_view', user_id=lobby.creator.id) }}" class="lobby-card__host lobby-card__host-link">
+                <span class="lobby-card__avatar-wrap{% if creator_tier == 'elite' %} lobby-card__avatar-wrap--elite{% elif creator_tier == 'pro' %} lobby-card__avatar-wrap--pro{% endif %}">
+                    {% if lobby.creator.avatar_url %}
+                    <img src="{{ lobby.creator.avatar_url }}" alt="{{ lobby.creator.username }}" class="lobby-card__avatar" loading="lazy">
+                    {% else %}
+                    <span class="lobby-card__avatar lobby-card__avatar--fallback">{{ creator_initial }}</span>
+                    {% endif %}
+                    <span class="lobby-card__avatar-dot"></span>
+                </span>
+                <span class="lobby-card__host-info">
+                    <span class="lobby-card__host-name">
+                        {{ lobby.creator.username }}
+                        {% if creator_tier in ('pro', 'elite') %}
+                        <i class="fas fa-circle-check lobby-card__verified"></i>
+                        {% endif %}
+                    </span>
+                    <span class="lobby-card__host-label">Создатель лобби</span>
+                </span>
+            </a>
+            {% else %}
+            <div class="lobby-card__host">
+                <span class="lobby-card__host-label">Создатель неизвестен</span>
+            </div>
+            {% endif %}
+
+            <div class="lobby-card__slots {{ 'lobby-card__slots--full' if is_full else '' }}">
+                <i class="fas fa-users"></i>
+                <span class="lobby-card__slots-current">{{ visible_players }}</span>
+                <span class="lobby-card__slots-sep">/</span>
+                <span class="lobby-card__slots-max">{{ card_max_players }}</span>
+            </div>
+        </div>
+
+        {% if show_actions %}
+        <div class="lobby-card__cta-row">
+            {% if current_user.is_authenticated and current_user.id == lobby.creator_id %}
+            <a href="{{ url_for('lobby_detail', lobby_id=lobby.id) }}" class="lobby-card__join lobby-card__join--owner">
+                Моё лобби
+            </a>
+            {% elif is_full %}
+            <button type="button" class="lobby-card__join lobby-card__join--disabled" disabled>Заполнено</button>
+            {% elif current_user.is_authenticated %}
+            <form method="POST" action="{{ url_for('lobby_detail', lobby_id=lobby.id) }}" class="lobby-card__join-form">
+                <button type="submit" class="lobby-card__join lobby-card__join--gradient">
+                    {{ 'Подать заявку' if is_application_lobby else 'Присоединиться' }}
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+            </form>
+            {% else %}
+            <a href="{{ url_for('login', next=url_for('lobby_detail', lobby_id=lobby.id)) }}" class="lobby-card__join lobby-card__join--gradient">
+                Присоединиться
+                <i class="fas fa-arrow-right"></i>
+            </a>
+            {% endif %}
+
+            <a href="{{ url_for('lobby_detail', lobby_id=lobby.id) }}" class="lobby-card__icon-btn" title="Чат лобби">
+                <i class="fas fa-comment"></i>
+            </a>
+            {% if current_user.is_authenticated %}
+            <form method="POST" action="{{ url_for('toggle_favorite', lobby_id=lobby.id) }}" class="lobby-card__fav-form">
+                <button type="submit"
+                        class="lobby-card__icon-btn {{ 'lobby-card__icon-btn--active' if lobby.id in favorite_ids else '' }}"
+                        title="{{ 'Убрать из избранного' if lobby.id in favorite_ids else 'В избранное' }}">
+                    <i class="{{ 'fas' if lobby.id in favorite_ids else 'far' }} fa-bookmark"></i>
+                </button>
+            </form>
+            {% else %}
+            <a href="{{ url_for('login') }}" class="lobby-card__icon-btn" title="В избранное">
+                <i class="far fa-bookmark"></i>
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</article>
+{% endmacro %}

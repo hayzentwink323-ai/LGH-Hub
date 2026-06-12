@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+{% from "partials/user_avatar.html" import user_avatar %}
+
+{% block title %}LFG Hub — Профиль{% endblock %}
+{% set active_nav = 'profile' %}
+{% block main_class %}main-content main-content--flush{% endblock %}
+{% set has_ratings = stats.rating != 'Нет оценок' and stats.rating_votes > 0 %}
+{% set is_own_profile = current_user.is_authenticated and current_user.id == user.id %}
+
+{% block content %}
+<div class="dashboard-page dashboard-page--profile">
+    <div class="dashboard-page__main dashboard-page__main--full">
+
+        <header class="profile-header card-lg profile-header--accent-{{ profile_theme.accent if profile_tier in ('pro', 'elite') else 'indigo' }}{% if profile_tier == 'elite' %} profile-header--tier-elite{% elif profile_tier == 'pro' %} profile-header--tier-pro{% endif %}">
+            <div class="profile-header__banner"></div>
+            <div class="profile-header__body">
+                <div class="profile-header__row">
+                    <div class="profile-header__avatar-wrap{% if profile_tier == 'elite' %} profile-header__avatar-wrap--elite{% elif profile_tier == 'pro' %} profile-header__avatar-wrap--pro{% endif %}">
+                        {{ user_avatar(user, 'profile-header__avatar') }}
+                    </div>
+                    <div class="profile-header__info">
+                        <div class="profile-header__title-row">
+                            <h1 class="profile-header__name">
+                                {{ user.username }}
+                                {% if profile_tier == 'elite' %}
+                                <i class="fas fa-crown profile-header__tier-icon profile-header__tier-icon--elite" title="Elite"></i>
+                                {% elif profile_tier == 'pro' %}
+                                <i class="fas fa-gem profile-header__tier-icon profile-header__tier-icon--pro" title="Pro"></i>
+                                {% endif %}
+                            </h1>
+                            {% if profile_tier == 'elite' %}
+                            <span class="profile-tier-badge profile-tier-badge--elite" title="Elite"><i class="fas fa-crown"></i> Elite</span>
+                            {% elif profile_tier == 'pro' %}
+                            <span class="profile-tier-badge profile-tier-badge--pro" title="Pro"><i class="fas fa-gem"></i> Pro</span>
+                            {% endif %}
+                            <span class="profile-header__status">
+                                <span class="status-dot status-dot--online"></span>
+                                Online
+                            </span>
+                        </div>
+                        <p class="profile-header__meta">
+                            <span><i class="fas fa-gamepad"></i> {{ user.main_game or 'Не указана' }}</span>
+                            <span><i class="fas fa-trophy"></i> {{ user.rank or 'Без ранга' }}</span>
+                            <span><i class="fas fa-globe-americas"></i> {{ user.region or 'EU' }}</span>
+                            {% if user.play_style %}
+                            {% for style_key, style_label in play_styles %}
+                            {% if user.play_style == style_key %}
+                            <span><i class="fas fa-bolt"></i> {{ style_label }}</span>
+                            {% endif %}
+                            {% endfor %}
+                            {% endif %}
+                        </p>
+                        <p class="profile-header__bio">{{ user.bio or 'Игрок LFG Hub. Добавьте описание в настройках профиля.' }}</p>
+                        <div class="profile-header__actions">
+                            {% if is_own_profile %}
+                            <a href="{{ url_for('profile_edit') }}" class="btn-secondary btn-sm"><i class="fas fa-pen"></i> Редактировать</a>
+                            {% elif current_user.is_authenticated %}
+                                {% if friendship and friendship.status == 'accepted' %}
+                                <span class="btn-secondary btn-sm pointer-events-none"><i class="fas fa-user-check"></i> Тиммейт</span>
+                                {% elif friendship and friendship.status == 'pending' %}
+                                <span class="btn-secondary btn-sm pointer-events-none"><i class="fas fa-clock"></i> Заявка отправлена</span>
+                                {% else %}
+                                <form method="POST" action="{{ url_for('send_friend_request', user_id=user.id) }}" class="contents">
+                                    <button type="submit" class="btn-primary btn-sm"><i class="fas fa-user-plus"></i> В тиммейты</button>
+                                </form>
+                                {% endif %}
+                            {% endif %}
+                            <button type="button" class="btn-ghost btn-sm"
+                                    data-share-url="{{ url_for('profile_view', user_id=user.id) }}"
+                                    data-share-text="Профиль {{ user.username }} на LFG Hub">
+                                <i class="fas fa-share"></i> Поделиться
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="stat-grid profile-stat-grid">
+            <div class="stat-card">
+                <div class="stat-card__head">
+                    <div class="stat-card__icon stat-card__icon--purple"><i class="fas fa-plus-circle"></i></div>
+                    <div class="stat-card__label">Создано лобби</div>
+                </div>
+                <div class="stat-card__value">{{ stats.created }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card__head">
+                    <div class="stat-card__icon stat-card__icon--green"><i class="fas fa-users"></i></div>
+                    <div class="stat-card__label">Участий</div>
+                </div>
+                <div class="stat-card__value">{{ stats.joined }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card__head">
+                    <div class="stat-card__icon stat-card__icon--blue"><i class="fas fa-star"></i></div>
+                    <div class="stat-card__label">Рейтинг</div>
+                </div>
+                <div class="stat-card__value">{{ stats.rating }}</div>
+                <div class="stat-card__trend stat-card__trend--muted">{{ stats.rating_votes }} оценок</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card__head">
+                    <div class="stat-card__icon stat-card__icon--pink"><i class="fas fa-clock"></i></div>
+                    <div class="stat-card__label">Часов активности</div>
+                </div>
+                <div class="stat-card__value">{{ stats.hours }}</div>
+            </div>
+        </div>
+
+        <div class="profile-content-grid">
+            <section class="profile-panel">
+                <h2 class="profile-section-title">Оценка игрока</h2>
+                {% if has_ratings %}
+                <div class="profile-rating-display">
+                    <div class="profile-rating-display__value">{{ stats.rating }}</div>
+                    <div class="rating-stars" aria-label="Рейтинг {{ stats.rating }}">
+                        {% for i in range(1, 6) %}
+                        <i class="fas fa-star {{ 'rating-star--on' if i <= (stats.rating|float)|round(0, 'floor') else '' }}"></i>
+                        {% endfor %}
+                    </div>
+                    <div class="profile-rating-display__meta">{{ stats.rating_votes }} оценок</div>
+                </div>
+                {% else %}
+                <div class="profile-empty-state">
+                    <i class="fas fa-star profile-empty-state__icon" aria-hidden="true"></i>
+                    <p class="profile-empty-state__title">Нет оценок</p>
+                    <p class="profile-empty-state__hint">
+                        {% if is_own_profile %}
+                        Отыграй матч в лобби, чтобы получить первую оценку от тиммейтов.
+                        {% else %}
+                        У этого игрока пока нет оценок после совместных матчей.
+                        {% endif %}
+                    </p>
+                    {% if is_own_profile %}
+                    <a href="{{ url_for('index') }}" class="profile-empty-state__cta">Найти лобби</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+                {% if can_rate %}
+                <form method="POST" action="{{ url_for('rate_user', user_id=user.id) }}" class="rating-form">
+                    <label class="form-label">Ваша оценка</label>
+                    <select name="score" class="form-input" required>
+                        {% for score in [5,4,3,2,1] %}
+                        <option value="{{ score }}" {{ 'selected' if my_rating and my_rating.score == score else '' }}>
+                            {{ score }} {{ 'звёзд' if score > 1 else 'звезда' }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <textarea name="comment" class="form-input min-h-[76px]" rows="3"
+                              placeholder="Короткий комментарий (необязательно)">{{ my_rating.comment if my_rating and my_rating.comment else '' }}</textarea>
+                    <button type="submit" class="btn-primary btn-full btn-sm">
+                        <i class="fas fa-star"></i> Сохранить оценку
+                    </button>
+                </form>
+                {% elif current_user.is_authenticated and current_user.id != user.id %}
+                <p class="profile-empty-state__hint profile-empty-state__hint--inline">
+                    Оценить игрока можно после совместного участия в одном лобби.
+                </p>
+                {% endif %}
+            </section>
+
+            <section class="profile-panel">
+                <h2 class="profile-section-title">Тиммейты</h2>
+                {% for friend in friends[:6] %}
+                <a href="{{ url_for('profile_view', user_id=friend.id) }}" class="activity-item">
+                    <div class="activity-item__avatar">{{ friend.username[0]|upper }}</div>
+                    <div class="min-w-0">
+                        <p class="activity-item__text"><strong>{{ friend.username }}</strong></p>
+                        <span class="activity-item__time">{{ friend.main_game or 'LFG игрок' }}</span>
+                    </div>
+                </a>
+                {% else %}
+                <div class="profile-empty-state">
+                    <i class="fas fa-user-friends profile-empty-state__icon" aria-hidden="true"></i>
+                    <p class="profile-empty-state__title">Пока нет тиммейтов</p>
+                    <p class="profile-empty-state__hint">
+                        {% if is_own_profile %}
+                        Добавляй игроков после удачных матчей — так проще собирать команду.
+                        {% else %}
+                        У этого игрока пока нет добавленных тиммейтов.
+                        {% endif %}
+                    </p>
+                    {% if is_own_profile %}
+                    <a href="{{ url_for('community') }}" class="profile-empty-state__cta">Открыть сообщество</a>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </section>
+
+            <section class="profile-panel">
+                <h2 class="profile-section-title">Последние оценки</h2>
+                {% for rating in ratings_received %}
+                <div class="rating-review">
+                    <div class="rating-review__head">
+                        <span>{{ rating.rater.username if rating.rater else 'Игрок' }}</span>
+                        <span class="rating-review__score"><i class="fas fa-star"></i> {{ rating.score }}</span>
+                    </div>
+                    {% if rating.comment %}
+                    <p class="rating-review__comment">{{ rating.comment }}</p>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="profile-empty-state">
+                    <i class="fas fa-comment-dots profile-empty-state__icon" aria-hidden="true"></i>
+                    <p class="profile-empty-state__title">Пока нет отзывов</p>
+                    <p class="profile-empty-state__hint">
+                        {% if is_own_profile %}
+                        После матча тиммейты смогут оставить оценку и комментарий.
+                        {% else %}
+                        Отзывы появятся после совместных игр с другими участниками.
+                        {% endif %}
+                    </p>
+                </div>
+                {% endfor %}
+            </section>
+
+            <section class="profile-panel profile-panel--wide">
+                <h2 class="profile-section-title">Недавняя активность</h2>
+                <div class="profile-activity-list">
+                    {% for act in recent_activity %}
+                    <div class="activity-item">
+                        <div class="activity-item__avatar"><i class="fas {{ act.icon }} text-2xs"></i></div>
+                        <div class="min-w-0">
+                            <p class="activity-item__text">{{ act.title }}</p>
+                            <span class="activity-item__time">{{ act.time }}</span>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="profile-empty-state profile-empty-state--wide">
+                        <i class="fas fa-history profile-empty-state__icon" aria-hidden="true"></i>
+                        <p class="profile-empty-state__title">Пока нет активности</p>
+                        <p class="profile-empty-state__hint">
+                            {% if is_own_profile %}
+                            Создай лобби или присоединись к матчу — здесь появится история действий.
+                            {% else %}
+                            У этого игрока пока нет недавних действий на платформе.
+                            {% endif %}
+                        </p>
+                        {% if is_own_profile %}
+                        <a href="{{ url_for('index') }}" class="profile-empty-state__cta">Перейти к лобби</a>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+
+        <section class="profile-section-spaced">
+            <div class="card profile-reputation-card">
+                <div class="profile-reputation-card__row">
+                    <div>
+                        <h2 class="profile-section-title profile-section-title--compact">Репутация игрока</h2>
+                        <p class="profile-empty-state__hint profile-empty-state__hint--inline">
+                            Считается из реальных действий: созданные лобби, участия, отклики и оценки других игроков.
+                        </p>
+                    </div>
+                    <div class="profile-reputation-card__badges">
+                        <div class="rating-score">
+                            <i class="fas fa-medal"></i>
+                            {{ stats.reputation }}
+                        </div>
+                        <div class="rating-score">
+                            <i class="fas fa-shield-alt"></i>
+                            {{ stats.trust_score }} trust
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="profile-section-spaced">
+            <h2 class="profile-section-title">Достижения</h2>
+            <div class="achievements-row profile-achievements-row">
+                {% for a in achievements %}
+                <div class="achievement-card {{ 'achievement-card--locked' if a.locked else '' }}">
+                    <div class="achievement-card__icon">{{ a.icon }}</div>
+                    <div class="achievement-card__title">{{ a.title }}</div>
+                    <div class="achievement-card__sub">{{ a.subtitle }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="profile-section-spaced">
+            <h2 class="profile-section-title">Активные лобби</h2>
+            <div class="lobby-section">
+                {% for lobby in active_lobbies %}
+                <a href="{{ url_for('lobby_detail', lobby_id=lobby.id) }}" class="party-card flex items-center gap-3">
+                    <div class="text-2xl">🎮</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="text-sm font-semibold text-content-primary">{{ lobby.game_name }}</div>
+                        <div class="profile-lobby-card__meta">{{ lobby.mode or 'Competitive' }} · {{ lobby.rank_display() }}</div>
+                    </div>
+                    <span class="badge badge--active"><span class="status-dot status-dot--online"></span> Активно</span>
+                </a>
+                {% else %}
+                <div class="profile-empty-state">
+                    <i class="fas fa-gamepad profile-empty-state__icon" aria-hidden="true"></i>
+                    <p class="profile-empty-state__title">Нет активных лобби</p>
+                    <p class="profile-empty-state__hint">
+                        {% if is_own_profile %}
+                        Создай новое лобби или присоединись к открытому — оно появится здесь.
+                        {% else %}
+                        У этого игрока сейчас нет открытых лобби.
+                        {% endif %}
+                    </p>
+                    {% if is_own_profile %}
+                    <a href="{{ url_for('index') }}" class="profile-empty-state__cta">Создать лобби</a>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

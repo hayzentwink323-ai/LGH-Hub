@@ -1,0 +1,16 @@
+{# Usage: {% from "partials/user_avatar.html" import user_avatar %} {{ user_avatar(user, 'profile-header__avatar') }} #}
+{% macro user_avatar(user, class_name='') %}
+{% set tier = effective_subscription_tier(user) if user else 'free' %}
+{% set theme = get_user_theme_settings(user) if user else {'frame': 'none', 'accent': 'indigo'} %}
+{% set frame = theme.frame if tier in ('pro', 'elite') and theme.frame != 'none' else ('pro' if tier == 'pro' else ('elite' if tier == 'elite' else 'none')) %}
+<div class="user-avatar {{ class_name }} user-avatar--tier-{{ tier }} user-avatar--frame-{{ frame }} user-avatar--accent-{{ theme.accent if tier in ('pro', 'elite') else 'indigo' }}">
+    {% if user.avatar_url %}
+    <img src="{{ user.avatar_url }}" alt="{{ user.username }}" class="user-avatar__img" loading="lazy">
+    {% else %}
+    <span class="user-avatar__fallback">{{ user.username[0]|upper }}</span>
+    {% endif %}
+    {% if tier == 'elite' %}
+    <span class="user-avatar__crown" title="Elite"><i class="fas fa-crown"></i></span>
+    {% endif %}
+</div>
+{% endmacro %}

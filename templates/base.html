@@ -4,90 +4,269 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}LFG Hub{% endblock %}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Design System -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=18">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/lobby-slots.css') }}?v=15">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
+
+    {% block extra_css %}{% endblock %}
     {% block head_extra %}{% endblock %}
 </head>
-<body>
-<div id="app-wrapper">
+<body class="app-shell">
 
-    <!-- Header -->
-    <header class="header">
-        <div class="header-inner">
-            <!-- Left: Logo -->
-            <a href="/" class="header-logo">
-                <span>LFG</span> <span>Hub</span>
+{% set is_auth_page = request.endpoint in ('login', 'register') %}
+
+{% block body %}
+{% if not is_auth_page %}
+<div id="app-wrapper" class="app-layout">
+
+    <!-- Mobile overlay -->
+    <div id="sidebar-overlay" class="sidebar-overlay" aria-hidden="true"></div>
+
+    <!-- Sidebar -->
+    {% include 'partials/sidebar.html' %}
+
+    <!-- Main column -->
+    <div class="app-main">
+
+        <!-- Topbar -->
+        <header class="topbar">
+            <!-- Mobile menu toggle -->
+            <button type="button"
+                    id="sidebar-toggle"
+                    class="sidebar-toggle lg:hidden"
+                    aria-label="Открыть меню"
+                    aria-expanded="false"
+                    aria-controls="sidebar">
+                <i class="fas fa-bars"></i>
+            </button>
+
+            <!-- Logo (mobile only) -->
+            <a href="{{ url_for('overview') }}" class="logo lg:hidden shrink-0 !mb-0 !px-0">
+                <span>LFG</span>
+                <span class="logo__badge">Hub</span>
             </a>
 
-            <!-- Center: Search -->
-            <form method="GET" action="/" class="header-search-form">
-                {% if game_filter %}
+            <!-- Search -->
+            <form method="GET" action="{{ url_for('index') }}" class="topbar-search" id="global-search-form">
+                {% if game_filter is defined and game_filter %}
                 <input type="hidden" name="game" value="{{ game_filter }}">
                 {% endif %}
-                {% if game_mode_filter %}
+                {% if game_mode_filter is defined and game_mode_filter %}
                 <input type="hidden" name="game_mode" value="{{ game_mode_filter }}">
                 {% endif %}
-                {% if rank_filter %}
+                {% if rank_filter is defined and rank_filter %}
                 <input type="hidden" name="rank" value="{{ rank_filter }}">
                 {% endif %}
-                {% if region_filter %}
+                {% if region_filter is defined and region_filter %}
                 <input type="hidden" name="region" value="{{ region_filter }}">
                 {% endif %}
-                {% if status_filter %}
+                {% if status_filter is defined and status_filter %}
                 <input type="hidden" name="status" value="{{ status_filter }}">
                 {% endif %}
-                <div class="header-search-wrapper">
-                    <input type="text" name="search" value="{{ search_query }}"
-                           placeholder="Поиск по играм и лобби..."
-                           class="form-input header-search-input">
-                    <button type="submit" class="header-search-btn">
-                        <i class="fas fa-search"></i>
-                    </button>
-                </div>
+                <i class="fas fa-search topbar-search__icon"></i>
+                <input type="text"
+                       id="global-search-input"
+                       name="search"
+                       value="{{ search_query if search_query is defined else '' }}"
+                       placeholder="Поиск лобби, игроков, игр..."
+                       class="topbar-search__input"
+                       autocomplete="off">
+                <kbd class="topbar-search__kbd hidden md:inline">⌘ K</kbd>
             </form>
 
-            <!-- Right: Auth / User -->
-            <div class="header-user-block">
+            <!-- Actions -->
+            <div class="topbar-actions">
                 {% if current_user.is_authenticated %}
-                <span class="header-username">
-                    <i class="fas fa-user" style="color: var(--accent-primary);"></i>
-                    {{ current_user.username }}
-                </span>
-                <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm">
-                    <i class="fas fa-sign-out-alt"></i> Выйти
+                <a href="{{ url_for('index', create=1) }}"
+                   class="btn-primary btn-sm hidden sm:inline-flex"
+                   id="create-lobby-btn"
+                   data-open-create-modal>
+                    <i class="fas fa-plus"></i>
+                    <span class="hidden md:inline">Создать лобби</span>
                 </a>
+
+                <a href="{{ url_for('notifications') }}" class="notif-btn" aria-label="Уведомления">
+                    <i class="fas fa-bell text-content-secondary"></i>
+                    {% if unread_notifications %}
+                    <span class="notif-btn__dot"></span>
+                    {% endif %}
+                </a>
+
+                <div class="user-menu" id="user-menu">
+                    <button type="button"
+                            class="user-pill"
+                            id="user-menu-trigger"
+                            aria-haspopup="true"
+                            aria-expanded="false"
+                            aria-controls="user-menu-dropdown">
+                        <div class="user-pill__avatar user-avatar user-pill__avatar-wrap">
+                            {% if current_user.avatar_url %}
+                            <img src="{{ current_user.avatar_url }}" alt="{{ current_user.username }}" class="user-avatar__img">
+                            {% else %}
+                            <span class="user-avatar__fallback">{{ current_user.username[0]|upper }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="hidden md:block text-left">
+                            <div class="user-pill__name">{{ current_user.username }}</div>
+                            <div class="user-pill__status">
+                                <span class="status-dot status-dot--online"></span>
+                                Online
+                            </div>
+                        </div>
+                        <i class="fas fa-chevron-down text-2xs text-content-muted ml-1 hidden md:inline"></i>
+                    </button>
+                    <div class="user-menu__dropdown" id="user-menu-dropdown" role="menu" hidden>
+                        <a href="{{ url_for('profile') }}" class="user-menu__item" role="menuitem">
+                            <i class="fas fa-user"></i> Профиль
+                        </a>
+                        <a href="{{ url_for('settings') }}" class="user-menu__item" role="menuitem">
+                            <i class="fas fa-cog"></i> Настройки
+                        </a>
+                        <a href="{{ url_for('index', view='favorites') }}" class="user-menu__item" role="menuitem">
+                            <i class="fas fa-heart"></i> Избранное
+                        </a>
+                        <div class="user-menu__divider" role="separator"></div>
+                        <a href="{{ url_for('logout') }}" class="user-menu__item user-menu__item--danger" role="menuitem">
+                            <i class="fas fa-sign-out-alt"></i> Выйти
+                        </a>
+                    </div>
+                </div>
                 {% else %}
-                <a href="{{ url_for('login') }}" class="btn btn-secondary btn-sm">
-                    <i class="fas fa-sign-in-alt"></i> Войти
+                <a href="{{ url_for('login') }}" class="btn-secondary btn-sm">
+                    <i class="fas fa-sign-in-alt"></i>
+                    <span class="hidden sm:inline">Войти</span>
                 </a>
-                <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm">
-                    <i class="fas fa-user-plus"></i> Регистрация
+                <a href="{{ url_for('register') }}" class="btn-primary btn-sm">
+                    <i class="fas fa-user-plus"></i>
+                    <span class="hidden sm:inline">Регистрация</span>
                 </a>
                 {% endif %}
             </div>
-        </div>
-    </header>
+        </header>
 
-    <!-- Flash Messages -->
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            <div class="flash-container">
-                {% for category, message in messages %}
-                    <div class="flash-msg
-                        {% if category == 'success' %}flash-success{% elif category == 'error' %}flash-error{% else %}flash-info{% endif %}">
-                        {% if category == 'success' %}<i class="fas fa-check-circle"></i>
-                        {% elif category == 'error' %}<i class="fas fa-exclamation-circle"></i>
-                        {% else %}<i class="fas fa-info-circle"></i>{% endif %}
-                        {{ message }}
-                    </div>
-                {% endfor %}
-            </div>
-        {% endif %}
-    {% endwith %}
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-container">
+                    {% for category, message in messages %}
+                        <div class="{% if category == 'success' %}flash-success{% elif category == 'error' %}flash-error{% else %}flash-info{% endif %}">
+                            {% if category == 'success' %}<i class="fas fa-check-circle"></i>
+                            {% elif category == 'error' %}<i class="fas fa-exclamation-circle"></i>
+                            {% else %}<i class="fas fa-info-circle"></i>{% endif %}
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
 
-    {% block content %}{% endblock %}
+        <!-- Page content -->
+        <main class="{% block main_class %}main-content{% endblock %}">
+{% endif %}
 
+{% block content %}{% endblock %}
+
+{% if not is_auth_page %}
+        </main>
+
+    </div>
 </div>
+
+{% if current_user.is_authenticated %}
+{% include 'partials/create_lobby_modal.html' %}
+{% endif %}
+{% endif %}
+{% endblock %}
+
+<script src="{{ url_for('static', filename='js/app.js') }}?v=1"></script>
+<script>
+(function () {
+    /* ── Mobile sidebar toggle ── */
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebar-overlay');
+    const toggle  = document.getElementById('sidebar-toggle');
+
+    function openSidebar() {
+        sidebar?.classList.add('is-open');
+        overlay?.classList.add('is-open');
+        toggle?.setAttribute('aria-expanded', 'true');
+        document.body.classList.add('sidebar-open');
+    }
+
+    function closeSidebar() {
+        sidebar?.classList.remove('is-open');
+        overlay?.classList.remove('is-open');
+        toggle?.setAttribute('aria-expanded', 'false');
+        document.body.classList.remove('sidebar-open');
+    }
+
+    toggle?.addEventListener('click', function () {
+        sidebar?.classList.contains('is-open') ? closeSidebar() : openSidebar();
+    });
+
+    overlay?.addEventListener('click', closeSidebar);
+
+    /* Close on nav click (mobile) */
+    sidebar?.querySelectorAll('.sidebar-nav-item').forEach(function (link) {
+        link.addEventListener('click', function () {
+            if (window.innerWidth < 1024) closeSidebar();
+        });
+    });
+
+    /* Close on resize to desktop */
+    window.addEventListener('resize', function () {
+        if (window.innerWidth >= 1024) closeSidebar();
+    });
+
+    /* ── ⌘K / Ctrl+K → focus search ── */
+    const searchInput = document.getElementById('global-search-input');
+    document.addEventListener('keydown', function (e) {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+            e.preventDefault();
+            searchInput?.focus();
+            searchInput?.select();
+        }
+        if (e.key === 'Escape') {
+            searchInput?.blur();
+            closeSidebar();
+            closeUserMenu();
+        }
+    });
+
+    /* ── User menu dropdown ── */
+    const userMenu = document.getElementById('user-menu');
+    const userMenuTrigger = document.getElementById('user-menu-trigger');
+    const userMenuDropdown = document.getElementById('user-menu-dropdown');
+
+    function closeUserMenu() {
+        userMenu?.classList.remove('is-open');
+        userMenuTrigger?.setAttribute('aria-expanded', 'false');
+        userMenuDropdown?.setAttribute('hidden', '');
+    }
+
+    function openUserMenu() {
+        userMenu?.classList.add('is-open');
+        userMenuTrigger?.setAttribute('aria-expanded', 'true');
+        userMenuDropdown?.removeAttribute('hidden');
+    }
+
+    userMenuTrigger?.addEventListener('click', function (e) {
+        e.stopPropagation();
+        userMenu?.classList.contains('is-open') ? closeUserMenu() : openUserMenu();
+    });
+
+    document.addEventListener('click', function (e) {
+        if (!userMenu?.contains(e.target)) closeUserMenu();
+    });
+})();
+</script>
+
 </body>
 </html>

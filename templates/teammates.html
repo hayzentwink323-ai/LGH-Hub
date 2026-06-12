@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}LFG Hub — Тиммейты{% endblock %}
+{% set active_nav = 'teammates' %}
+{% block main_class %}main-content main-content--flush{% endblock %}
+
+{% block content %}
+<div class="dashboard-page">
+    <div class="dashboard-page__main">
+        <header class="dashboard-page__header">
+            <h1 class="page-title">Тиммейты <i class="fas fa-user-friends text-accent-light text-sm"></i></h1>
+            <p class="page-subtitle">Постоянные игроки, заявки и быстрый доступ к профилям.</p>
+        </header>
+
+        <section class="section-block">
+            <h2 class="section-title">Мои тиммейты</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                {% for friend in friends %}
+                <a href="{{ url_for('profile_view', user_id=friend.id) }}" class="card-interactive flex items-center gap-3">
+                    <div class="activity-item__avatar">{{ friend.username[0]|upper }}</div>
+                    <div class="min-w-0">
+                        <div class="text-sm font-semibold text-content-primary truncate">{{ friend.username }}</div>
+                        <div class="text-xs text-content-muted truncate">{{ friend.main_game or 'LFG игрок' }} · {{ trust_score_for_user(friend) }} trust</div>
+                    </div>
+                </a>
+                {% else %}
+                <div class="empty-state-card md:col-span-2 xl:col-span-3">
+                    <p class="text-sm text-content-muted">Пока нет тиммейтов. Откройте профиль игрока и отправьте заявку.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="section-block">
+            <h2 class="section-title">Рекомендации игроков</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                {% for user in suggested %}
+                <div class="card flex items-center justify-between gap-3">
+                    <a href="{{ url_for('profile_view', user_id=user.id) }}" class="flex items-center gap-3 min-w-0">
+                        <div class="activity-item__avatar">{{ user.username[0]|upper }}</div>
+                        <div class="min-w-0">
+                            <div class="text-sm font-semibold text-content-primary truncate">{{ user.username }}</div>
+                            <div class="text-xs text-content-muted truncate">{{ user.main_game or 'LFG игрок' }}</div>
+                        </div>
+                    </a>
+                    <form method="POST" action="{{ url_for('send_friend_request', user_id=user.id) }}">
+                        <button type="submit" class="btn-secondary btn-sm text-2xs">Добавить</button>
+                    </form>
+                </div>
+                {% else %}
+                <p class="text-sm text-content-muted">Нет новых рекомендаций.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <aside class="right-rail">
+        <div class="rail-panel">
+            <h3 class="section-title">Входящие заявки</h3>
+            {% for row in incoming %}
+            <div class="activity-item">
+                <div class="activity-item__avatar">{{ row.requester.username[0]|upper }}</div>
+                <div class="min-w-0 flex-1">
+                    <p class="activity-item__text"><strong>{{ row.requester.username }}</strong> хочет в тиммейты</p>
+                    <div class="flex gap-2 mt-2">
+                        <form method="POST" action="{{ url_for('respond_friend_request', friendship_id=row.id, action='accept') }}">
+                            <button class="btn-primary btn-sm text-2xs">Принять</button>
+                        </form>
+                        <form method="POST" action="{{ url_for('respond_friend_request', friendship_id=row.id, action='reject') }}">
+                            <button class="btn-secondary btn-sm text-2xs">Отклонить</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <p class="text-xs text-content-muted">Нет входящих заявок.</p>
+            {% endfor %}
+        </div>
+        <div class="rail-panel">
+            <h3 class="section-title">Исходящие</h3>
+            {% for row in outgoing %}
+            <div class="text-xs text-content-muted py-2 border-b border-line last:border-0">
+                {{ row.addressee.username }} · ожидает ответа
+            </div>
+            {% else %}
+            <p class="text-xs text-content-muted">Нет ожидающих заявок.</p>
+            {% endfor %}
+        </div>
+    </aside>
+</div>
+{% endblock %}

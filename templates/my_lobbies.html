@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "my_lobby_card.html" import my_lobby_card %}
+
+{% block title %}LFG Hub — Мои лобби{% endblock %}
+{% set active_nav = 'my_lobbies' %}
+{% block main_class %}main-content main-content--flush{% endblock %}
+
+{% block content %}
+<div class="dashboard-page">
+    <div class="dashboard-page__main">
+        <header class="dashboard-page__header">
+            <h1 class="page-title">Мои лобби <i class="fas fa-folder-open text-accent-light text-sm"></i></h1>
+            <p class="page-subtitle">Управляйте созданными лобби, отслеживайте отклики и статистику.</p>
+        </header>
+
+        <div class="stat-grid">
+            <div class="stat-card">
+                <div class="stat-card__head">
+                    <div class="stat-card__icon stat-card__icon--purple"><i class="fas fa-bolt"></i></div>
+                    <div class="stat-card__label">Активные</div>
+                </div>
+                <div class="stat-card__value">{{ counts.active }}</div>
+                <div class="stat-card__trend"><i class="fas fa-arrow-up text-2xs"></i> {{ counts.active_trend }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card__head">
+                    <div class="stat-card__icon stat-card__icon--green"><i class="fas fa-file-alt"></i></div>
+                    <div class="stat-card__label">Черновики</div>
+                </div>
+                <div class="stat-card__value">{{ counts.drafts }}</div>
+                <div class="stat-card__trend stat-card__trend--muted">{{ counts.drafts_trend }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card__head">
+                    <div class="stat-card__icon stat-card__icon--blue"><i class="fas fa-check"></i></div>
+                    <div class="stat-card__label">Завершённые</div>
+                </div>
+                <div class="stat-card__value">{{ counts.completed }}</div>
+                <div class="stat-card__trend stat-card__trend--muted">за всё время</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card__head">
+                    <div class="stat-card__icon stat-card__icon--pink"><i class="fas fa-comments"></i></div>
+                    <div class="stat-card__label">Отклики</div>
+                </div>
+                <div class="stat-card__value">{{ counts.responses }}</div>
+                <div class="stat-card__trend"><i class="fas fa-arrow-up text-2xs"></i> за 7 дней</div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="page-tabs">
+                <a href="{{ url_for('my_lobbies', tab='active') }}"
+                   class="page-tab {{ 'page-tab--active' if tab == 'active' else '' }}">
+                    Активные <span class="page-tab__count">{{ counts.active }}</span>
+                </a>
+                <a href="{{ url_for('my_lobbies', tab='drafts') }}"
+                   class="page-tab {{ 'page-tab--active' if tab == 'drafts' else '' }}">
+                    Черновики <span class="page-tab__count">{{ counts.drafts }}</span>
+                </a>
+                <a href="{{ url_for('my_lobbies', tab='completed') }}"
+                   class="page-tab {{ 'page-tab--active' if tab == 'completed' else '' }}">
+                    Завершённые <span class="page-tab__count">{{ counts.completed }}</span>
+                </a>
+            </div>
+            <form method="GET" action="{{ url_for('my_lobbies') }}" class="filter-chip">
+                <input type="hidden" name="tab" value="{{ tab }}">
+                <select name="sort" class="filter-chip__select" onchange="this.form.submit()">
+                    <option value="new" {{ 'selected' if sort != 'old' else '' }}>Сначала новые</option>
+                    <option value="old" {{ 'selected' if sort == 'old' else '' }}>Сначала старые</option>
+                </select>
+                <i class="fas fa-chevron-down text-2xs text-content-faint"></i>
+            </form>
+        </div>
+
+        <div class="lobby-section mt-4">
+            {% if lobbies %}
+                {% for lobby in lobbies %}
+                {{ my_lobby_card(lobby, members_count=members_counts.get(lobby.id, 0)) }}
+                {% endfor %}
+            {% else %}
+            <div class="empty-state-card">
+                <div class="lobby-empty__icon"><i class="fas fa-folder-open"></i></div>
+                <h3 class="text-base font-semibold text-content-secondary">Нет лобби в этой категории</h3>
+                <p class="text-sm text-content-muted mt-2">Создайте новое лобби на странице «Лобби»</p>
+                <button type="button" class="btn-primary mt-4" data-open-create-modal><i class="fas fa-plus"></i> Создать лобби</button>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <aside class="right-rail">
+        <div class="rail-panel">
+            <h3 class="section-title">Отклики за 7 дней</h3>
+            <div class="chart-placeholder">
+                {% for h in [40, 65, 45, 80, 55, 90, 70] %}
+                <div class="chart-placeholder__bar" style="height:{{ h }}%;"></div>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="rail-panel">
+            <h3 class="section-title">Топ лобби</h3>
+            {% for lobby in all_my_lobbies[:3] %}
+            <a href="{{ url_for('lobby_detail', lobby_id=lobby.id) }}" class="lobby-rec">
+                <div class="lobby-rec__info">
+                    <div class="lobby-rec__name">{{ lobby.game_name }}</div>
+                    <div class="lobby-rec__sub">{{ members_counts.get(lobby.id, 0) }} участников</div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        <div class="rail-panel">
+            <h3 class="section-title">Советы</h3>
+            <p class="text-xs text-content-muted leading-relaxed">Добавьте описание и теги — лобби получает на 40% больше откликов.</p>
+        </div>
+    </aside>
+</div>
+{% endblock %}

@@ -1,727 +1,393 @@
 {% extends "base.html" %}
+{% from "lobby_card.html" import lobby_card with context %}
 
-{% block title %}LFG Hub{% endblock %}
+{% block title %}LFG Hub — Лобби{% endblock %}
+
+{% set active_nav = 'lobbies' %}
+{% block main_class %}main-content main-content--flush{% endblock %}
 
 {% block content %}
-<!-- Main Layout -->
-<div class="page-container">
-    <div class="layout-sidebar">
+{% set game_key_map = {
+    'CS2': 'cs2.png',
+    'Dota 2': 'dota2.png',
+    'Fortnite': 'fortnite.png',
+    'Minecraft': 'minecraft.png',
+    'Valorant': 'valorant.png'
+} %}
+{% set game_display = {
+    'CS2': 'CS2',
+    'Dota 2': 'Dota 2',
+    'Fortnite': 'Fortnite',
+    'Minecraft': 'Minecraft',
+    'Valorant': 'Valorant'
+} %}
+{% set regions = ['EU West', 'EU East', 'RU', 'EU', 'NA East', 'NA West', 'Asia', 'Океания', 'Южная Америка'] %}
+{% set has_filters = search_query or game_filter or rank_filter or region_filter or status_filter or age_filter or role_filter %}
 
-        <!-- Sidebar -->
-        <aside class="sidebar">
-            <div class="glass-card-strong" style="padding: 1.25rem;">
-                <h2 class="section-title" style="font-size: 1rem; margin-bottom: 1.25rem;">
-                    <i class="fas fa-filter icon"></i> Фильтры
-                </h2>
-                <form method="GET" action="/" id="filter-form">
-                    {% if search_query %}
-                    <input type="hidden" name="search" value="{{ search_query }}">
-                    {% endif %}
+<div class="lobby-page">
 
-                    <!-- Скрытые нативные селекты (синхронизируются с кастомными) -->
-                    <select name="game" id="filter-game-native" style="display: none;">
-                        <option value="">Все игры</option>
-                        <option value="Dota" {% if game_filter == 'Dota' %}selected{% endif %}>Dota</option>
-                        <option value="CS (Faceit and MM)" {% if game_filter == 'CS (Faceit and MM)' %}selected{% endif %}>CS (Faceit and MM)</option>
-                        <option value="Valorant" {% if game_filter == 'Valorant' %}selected{% endif %}>Valorant</option>
-                        <option value="Fortnite" {% if game_filter == 'Fortnite' %}selected{% endif %}>Fortnite</option>
-                        <option value="Minecraft" {% if game_filter == 'Minecraft' %}selected{% endif %}>Minecraft</option>
-                    </select>
-                    <select name="game_mode" id="filter-game-mode-native" style="display: none;">
-                        <option value="">Все типы</option>
-                        <option value="Faceit" {% if game_mode_filter == 'Faceit' %}selected{% endif %}>Faceit</option>
-                        <option value="Premier" {% if game_mode_filter == 'Premier' %}selected{% endif %}>Premier</option>
-                        <option value="Competitive" {% if game_mode_filter == 'Competitive' %}selected{% endif %}>Competitive</option>
-                    </select>
-                    <select name="rank" id="filter-rank-native" style="display: none;">
-                        <option value="">Все уровни</option>
-                    </select>
-                    <select name="region" id="filter-region-native" style="display: none;">
-                        <option value="">Все регионы</option>
-                        <option value="Европа" {% if region_filter == 'Европа' %}selected{% endif %}>Европа</option>
-                        <option value="СНГ" {% if region_filter == 'СНГ' %}selected{% endif %}>СНГ</option>
-                        <option value="Северная Америка" {% if region_filter == 'Северная Америка' %}selected{% endif %}>Северная Америка</option>
-                        <option value="Азия" {% if region_filter == 'Азия' %}selected{% endif %}>Азия</option>
-                    </select>
-                    <select name="status" id="filter-status-native" style="display: none;">
-                        <option value="">Все</option>
-                        <option value="Активные" {% if status_filter == 'Активные' %}selected{% endif %}>Активные</option>
-                        <option value="Заполненные" {% if status_filter == 'Заполненные' %}selected{% endif %}>Заполненные</option>
-                    </select>
+    <!-- Hidden filter form (drives GET params) -->
+    <form method="GET" action="{{ url_for('index') }}" id="filter-form" class="sr-only" aria-hidden="true">
+        {% if search_query %}
+        <input type="hidden" name="search" value="{{ search_query }}">
+        {% endif %}
+        <select name="game" id="filter-game">
+            <option value="">Все игры</option>
+            {% for g in ['CS2', 'Dota 2', 'Fortnite', 'Minecraft', 'Valorant'] %}
+            <option value="{{ g }}" {% if game_filter == g %}selected{% endif %}>{{ g }}</option>
+            {% endfor %}
+        </select>
+        <select name="region" id="filter-region">
+            <option value="">Все регионы</option>
+            {% for r in regions %}
+            <option value="{{ r }}" {% if region_filter == r %}selected{% endif %}>{{ r }}</option>
+            {% endfor %}
+        </select>
+        <select name="role" id="filter-role">
+            <option value="">Любая роль</option>
+        </select>
+        <select name="rank" id="filter-rank">
+            <option value="">Любой ранг</option>
+        </select>
+        <select name="status" id="filter-status">
+            <option value="">Активные</option>
+            <option value="Активные" {% if status_filter == 'Активные' %}selected{% endif %}>Активные</option>
+            <option value="Заполненные" {% if status_filter == 'Заполненные' %}selected{% endif %}>Полные</option>
+        </select>
+        <select name="age" id="filter-age">
+            <option value="">Любой возраст</option>
+            <option value="13+" {% if age_filter == '13+' %}selected{% endif %}>13+</option>
+            <option value="16+" {% if age_filter == '16+' %}selected{% endif %}>16+</option>
+            <option value="18+" {% if age_filter == '18+' %}selected{% endif %}>18+</option>
+        </select>
+    </form>
 
-                    <div style="display: flex; flex-direction: column; gap: 1rem;">
-                        <div>
-                            <label class="form-label">Игра</label>
-                            <div class="custom-select-wrapper" data-filter="game" data-native="filter-game-native"></div>
-                        </div>
-                        <!-- CS2 cascading filter selects (hidden for non-CS) -->
-                        <div id="filter-cs2-wrapper" style="display: flex; flex-direction: column; gap: 1rem; {% if game_filter and game_filter != 'CS (Faceit and MM)' and game_filter != '' %}display: none;{% endif %}">
-                            <div>
-                                <label class="form-label">Тип очереди</label>
-                                <div class="custom-select-wrapper" data-filter="game_mode" data-native="filter-game-mode-native"></div>
-                            </div>
-                            <div>
-                                <label class="form-label">Уровень / Ранг</label>
-                                <div class="custom-select-wrapper" data-filter="rank" data-native="filter-rank-native"></div>
-                            </div>
-                        </div>
-                        <div>
-                            <label class="form-label">Регион</label>
-                            <div class="custom-select-wrapper" data-filter="region" data-native="filter-region-native"></div>
-                        </div>
-                        <div>
-                            <label class="form-label">Статус</label>
-                            <div class="custom-select-wrapper" data-filter="status" data-native="filter-status-native"></div>
-                        </div>
-                    </div>
-                    {% if search_query or game_filter or game_mode_filter or rank_filter or region_filter or status_filter %}
-                    <a href="/" class="btn btn-secondary btn-sm btn-full" style="margin-top: 1rem;">
-                        <i class="fas fa-times"></i> Сбросить фильтры
-                    </a>
-                    {% endif %}
-                </form>
-            </div>
-        </aside>
+    <!-- Center column -->
+    <div class="lobby-page__center">
 
-        <!-- Main Content -->
-        <main>
+        <header class="lobby-page__header">
+            <h1 class="page-title">
+                {% if view == 'recommended' %}Рекомендации{% elif view == 'favorites' %}Избранное{% else %}Лобби{% endif %}
+                <span aria-hidden="true">✨</span>
+            </h1>
+            <p class="page-subtitle">
+                {% if view == 'recommended' %}
+                Персональный подбор лобби под ваш профиль и сохранённые поиски.
+                {% elif view == 'favorites' %}
+                Лобби, которые вы сохранили для быстрого доступа.
+                {% else %}
+                Найди тиммейтов быстрее и начни побеждать вместе.
+                {% endif %}
+            </p>
+        </header>
 
-            <!-- Create Lobby Form -->
-            <div class="glass-card-strong animate-fade-in" style="padding: 1.5rem; margin-bottom: 1.5rem;">
-                <h2 class="section-title" style="font-size: 1.125rem;">
-                    <i class="fas fa-plus-circle icon"></i> Создать лобби
-                </h2>
-                <form method="POST" action="/" style="display: flex; flex-direction: column; gap: 1rem;">
-                    <div>
-                        <label for="game_name" class="form-label">Название игры</label>
-                        <div class="input-icon-wrapper">
-                            <i class="input-icon" data-lucide="gamepad-2"></i>
-                            <select id="game_name" name="game_name"
-                                    class="form-input" required>
-                                <option value="">Выберите игру</option>
-                                <option value="Dota">Dota</option>
-                                <option value="CS (Faceit and MM)">CS (Faceit and MM)</option>
-                                <option value="Fortnite">Fortnite</option>
-                                <option value="Minecraft">Minecraft</option>
-                                <option value="Valorant">Valorant</option>
-                            </select>
-                        </div>
-                    </div>
+        <div class="lobby-game-tabs page-tabs">
+            <a href="{{ url_for('index', view='all', **filter_args) }}"
+               class="lobby-game-tab {{ 'lobby-game-tab--active' if view == 'all' else '' }}">
+                <i class="fas fa-th text-2xs"></i>
+                Все
+            </a>
+            <a href="{{ url_for('index', view='recommended', **filter_args) if current_user.is_authenticated else url_for('login', next=url_for('index', view='recommended')) }}"
+               class="lobby-game-tab {{ 'lobby-game-tab--active' if view == 'recommended' else '' }}">
+                <i class="fas fa-crosshairs text-2xs"></i>
+                Рекомендации
+            </a>
+            <a href="{{ url_for('index', view='favorites', **filter_args) if current_user.is_authenticated else url_for('login', next=url_for('index', view='favorites')) }}"
+               class="lobby-game-tab {{ 'lobby-game-tab--active' if view == 'favorites' else '' }}">
+                <i class="fas fa-heart text-2xs"></i>
+                Избранное
+            </a>
+        </div>
 
-                    <!-- CS2 Cascading Selects (hidden by default) -->
-                    <div id="cs2-wrapper" style="display: none; flex-direction: column; gap: 1rem;">
-                        <div>
-                            <label for="game_mode_create" class="form-label">Тип очереди</label>
-                            <select id="game_mode_create" name="game_mode"
-                                    class="form-input">
-                                <option value="">Выберите тип</option>
-                                <option value="Faceit">Faceit</option>
-                                <option value="Premier">Premier</option>
-                                <option value="Competitive">Competitive</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="rank_create" class="form-label">Уровень / Ранг</label>
-                            <select id="rank_create" name="rank"
-                                    class="form-input">
-                                <option value="">Сначала выберите тип очереди</option>
-                            </select>
-                        </div>
-                    </div>
+        <!-- Filter bar -->
+        <div class="lobby-filters" id="main-filter-bar">
+            <span class="lobby-filters__label">
+                <i class="fas fa-sliders-h mr-1"></i>Фильтры:
+            </span>
 
-                    <div>
-                        <label for="description" class="form-label">Описание</label>
-                        <div class="input-icon-wrapper">
-                            <i class="fas fa-align-left input-icon top-icon"></i>
-                            <textarea id="description" name="description" placeholder="Опишите ваше лобби..." rows="3"
-                                      class="form-input" required></textarea>
-                        </div>
-                    </div>
-                    <div>
-                        <label for="role_needed" class="form-label">Нужная роль</label>
-                        <div class="input-icon-wrapper">
-                            <i class="fas fa-crosshairs input-icon"></i>
-                            <select id="role_needed" name="role_needed"
-                                    class="form-input">
-                                <option value="Any">Любая</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div>
-                        <label for="voice_preference" class="form-label">Голосовые предпочтения</label>
-                        <div class="input-icon-wrapper">
-                            <i class="input-icon" data-lucide="mic"></i>
-                            <select id="voice_preference" name="voice_preference"
-                                    class="form-input">
-                                <option value="Any">Любые</option>
-                                <option value="Voice Only">Только голосовой чат</option>
-                                <option value="No Voice">Без голоса</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div>
-                        <label for="region" class="form-label">Регион</label>
-                        <div class="input-icon-wrapper">
-                            <i class="input-icon" data-lucide="globe"></i>
-                            <select id="region" name="region"
-                                    class="form-input">
-                                <option value="Any">Любой</option>
-                                <option value="Европа">Европа</option>
-                                <option value="СНГ">СНГ</option>
-                                <option value="Северная Америка">Северная Америка</option>
-                                <option value="Азия">Азия</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div>
-                        <label for="contact_link" class="form-label">
-                            <i class="fas fa-link"></i> Контакт (Discord / Steam)
-                        </label>
-                        <div class="input-icon-wrapper">
-                            <i class="fas fa-link input-icon"></i>
-                            <input type="url" id="contact_link" name="contact_link"
-                                   placeholder="https://discord.gg/... или https://steamcommunity.com/id/..."
-                                   class="form-input">
-                        </div>
-                    </div>
-                    <button type="submit" class="btn btn-primary btn-full btn-lg">
-                        <i class="fas fa-plus"></i> Создать лобби
+            <label class="filter-chip">
+                <i class="fas fa-gamepad text-2xs text-content-faint"></i>
+                <select class="filter-chip__select" data-filter="game" onchange="submitFilter('game', this.value)">
+                    <option value="">Все игры</option>
+                    {% for g in ['CS2', 'Dota 2', 'Fortnite', 'Minecraft', 'Valorant'] %}
+                    <option value="{{ g }}" {% if game_filter == g %}selected{% endif %}>{{ g }}</option>
+                    {% endfor %}
+                </select>
+                <i class="fas fa-chevron-down text-2xs text-content-faint"></i>
+            </label>
+
+            <label class="filter-chip">
+                <i class="fas fa-globe text-2xs text-content-faint"></i>
+                <select class="filter-chip__select" data-filter="region" onchange="submitFilter('region', this.value)">
+                    <option value="">Все регионы</option>
+                    {% for r in regions %}
+                    <option value="{{ r }}" {% if region_filter == r %}selected{% endif %}>{{ r }}</option>
+                    {% endfor %}
+                </select>
+                <i class="fas fa-chevron-down text-2xs text-content-faint"></i>
+            </label>
+
+            <label class="filter-chip">
+                <i class="fas fa-user-tag text-2xs text-content-faint"></i>
+                <select class="filter-chip__select" id="filter-role-visible" data-filter="role" onchange="submitFilter('role', this.value)">
+                    <option value="">Любая роль</option>
+                </select>
+                <i class="fas fa-chevron-down text-2xs text-content-faint"></i>
+            </label>
+
+            <label class="filter-chip">
+                <i class="fas fa-trophy text-2xs text-content-faint"></i>
+                <select class="filter-chip__select" id="filter-rank-visible" data-filter="rank" onchange="submitFilter('rank', this.value)">
+                    <option value="">Любой ранг</option>
+                </select>
+                <i class="fas fa-chevron-down text-2xs text-content-faint"></i>
+            </label>
+
+            <label class="filter-chip">
+                <i class="fas fa-circle text-2xs text-status-active"></i>
+                <select class="filter-chip__select" data-filter="status" onchange="submitFilter('status', this.value)">
+                    <option value="">Активные</option>
+                    <option value="Активные" {% if status_filter == 'Активные' %}selected{% endif %}>Активные</option>
+                    <option value="Заполненные" {% if status_filter == 'Заполненные' %}selected{% endif %}>Полные</option>
+                </select>
+                <i class="fas fa-chevron-down text-2xs text-content-faint"></i>
+            </label>
+
+            <label class="filter-chip">
+                <i class="fas fa-user-lock text-2xs text-content-faint"></i>
+                <select class="filter-chip__select" data-filter="age" onchange="submitFilter('age', this.value)">
+                    <option value="">Любой возраст</option>
+                    <option value="13+" {% if age_filter == '13+' %}selected{% endif %}>13+</option>
+                    <option value="16+" {% if age_filter == '16+' %}selected{% endif %}>16+</option>
+                    <option value="18+" {% if age_filter == '18+' %}selected{% endif %}>18+</option>
+                </select>
+                <i class="fas fa-chevron-down text-2xs text-content-faint"></i>
+            </label>
+
+            {% if has_filters %}
+            <a href="{{ url_for('index') }}" class="btn-ghost btn-sm text-2xs shrink-0">
+                <i class="fas fa-times"></i> Сбросить
+            </a>
+            {% if current_user.is_authenticated %}
+            <form method="POST" action="{{ url_for('create_saved_search') }}" class="contents">
+                <input type="hidden" name="game" value="{{ game_filter }}">
+                <input type="hidden" name="rank" value="{{ rank_filter }}">
+                <input type="hidden" name="role" value="{{ role_filter }}">
+                <input type="hidden" name="region" value="{{ region_filter }}">
+                <input type="hidden" name="age" value="{{ age_filter }}">
+                <button type="submit" class="btn-secondary btn-sm text-2xs shrink-0">
+                    <i class="fas fa-bookmark"></i> Сохранить поиск
+                </button>
+            </form>
+            {% endif %}
+            {% endif %}
+        </div>
+
+        <!-- Game tabs -->
+        <div class="lobby-game-tabs">
+            <a href="{{ url_for('index', view=view) }}"
+               class="lobby-game-tab {{ 'lobby-game-tab--active' if not game_filter else '' }}">
+                <i class="fas fa-th text-2xs"></i>
+                Все игры
+            </a>
+            {% for gname in ['CS2', 'Dota 2', 'Fortnite', 'Minecraft', 'Valorant'] %}
+            {% set gfile = game_key_map.get(gname, '') %}
+            {% set gcount = lobbies | selectattr('game_name', 'eq', gname) | list | length %}
+            <a href="{{ url_for('index', view=view, game=gname) }}"
+               class="lobby-game-tab {{ 'lobby-game-tab--active' if game_filter == gname else '' }}">
+                {% if gfile %}
+                <img src="{{ url_for('static', filename='images/' + gfile) }}"
+                     alt="{{ gname }}"
+                     class="lobby-game-tab__icon"
+                     onerror="this.style.display='none';">
+                {% endif %}
+                {{ game_display.get(gname, gname) }}
+                <span class="lobby-game-tab__count">{{ gcount }}</span>
+            </a>
+            {% endfor %}
+        </div>
+
+        {% if view == 'recommended' and saved_searches %}
+        <section class="section-block">
+            <h2 class="section-title">Сохранённые поиски</h2>
+            <div class="flex flex-wrap gap-2">
+                {% for search in saved_searches %}
+                <form method="POST" action="{{ url_for('delete_saved_search', search_id=search.id) }}" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surface-card border border-line text-xs">
+                    <span>{{ search.game or 'Любая игра' }}{% if search.rank %} · {{ search.rank }}{% endif %}</span>
+                    <button type="submit" class="text-content-muted hover:text-content-primary" title="Удалить">
+                        <i class="fas fa-times"></i>
                     </button>
                 </form>
+                {% endfor %}
             </div>
+        </section>
+        {% endif %}
 
-            <!-- Divider between sections -->
-            <hr class="section-divider">
-
-            <!-- Lobbies Grid -->
+        <!-- Lobby feed -->
+        <div class="lobby-feed">
             {% if lobbies %}
-                <h2 class="section-title animate-fade-in animate-fade-in-delay-1">
-                    <i class="fas fa-users icon"></i> Активные лобби
-                    <span class="count">({{ lobbies|length }})</span>
-                </h2>
-                <div class="lobby-grid">
-                    {% for lobby in lobbies %}
-                    <div class="lobby-card animate-fade-in animate-fade-in-delay-{{ loop.index % 5 + 1 }}">
-                        <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 0.75rem;">
-                            <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-primary); margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: -0.01em;">
-                                <i class="fas fa-gamepad" style="color: var(--accent-primary); margin-right: 0.375rem;"></i>
-                                {{ lobby.game_name | clean_game_name }}
-                            </h3>
-                            <span class="badge badge-success" style="flex-shrink: 0; margin-left: 0.5rem;">
-                                <span class="status-dot" style="width: 6px; height: 6px;"></span>
-                                Активно
-                            </span>
-                        </div>
-                        <p style="font-size: 0.875rem; color: var(--text-secondary); margin: 0 0 1rem; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">{{ lobby.description }}</p>
-                        <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;">
-                            <!-- CS2 + Faceit → оранжевый унифицированный бадж Faceit LVL X -->
-                            {% if lobby.game_name == 'CS (Faceit and MM)' and lobby.game_mode == 'Faceit' %}
-                            <span class="badge-faceit">
-                                <i class="fas fa-fire"></i> Faceit LVL {{ lobby.rank or '?' }}
-                            </span>
-                            <!-- CS2 + другой режим (Premier/Competitive) — приглушённые баджи -->
-                            {% elif lobby.game_name == 'CS (Faceit and MM)' and lobby.game_mode %}
-                            <span class="badge-muted">
-                                <i class="fas fa-fire"></i> {{ lobby.game_mode }}
-                            </span>
-                            {% if lobby.rank %}
-                            <span class="badge-muted">
-                                <i class="fas fa-trophy"></i> {{ lobby.rank }}
-                            </span>
-                            {% endif %}
-                            {% endif %}
-                            {% if lobby.role_needed and lobby.role_needed != 'Any' and lobby.role_needed != 'Любая' and lobby.role_needed != 'Любые' %}
-                            <span class="badge badge-muted">
-                                <i class="fas fa-crosshairs"></i> {{ lobby.role_needed }}
-                            </span>
-                            {% endif %}
-                            {% if lobby.voice_preference and lobby.voice_preference != 'Any' and lobby.voice_preference != 'Любая' and lobby.voice_preference != 'Любые' %}
-                            <span class="badge badge-muted">
-                                <i class="fas fa-microphone"></i> {{ lobby.voice_preference }}
-                            </span>
-                            {% endif %}
-                            {% if lobby.region and lobby.region != 'Any' and lobby.region != 'Любая' and lobby.region != 'Любые' %}
-                            <span class="badge badge-muted">
-                                <i class="fas fa-globe"></i> {{ lobby.region }}
-                            </span>
-                            {% endif %}
-                        </div>
-                        <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 0.75rem; border-top: 1px solid var(--border-color);">
-                            <div style="display: flex; align-items: center; gap: 0.5rem;">
-                                {% if current_user.is_authenticated and lobby.created_by == current_user.id %}
-                                <form method="POST" action="/delete_lobby/{{ lobby.id }}" style="display: inline;">
-                                    <button type="submit" class="btn btn-danger btn-sm"
-                                            onclick="return confirm('Удалить лобби «{{ lobby.game_name | clean_game_name }}»?')">
-                                        <i class="fas fa-trash-alt"></i> Удалить
-                                    </button>
-                                </form>
-                                {% endif %}
-                            </div>
-                            <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: var(--text-muted);">
-                                {% if lobby.owner %}
-                                <span><i class="fas fa-user"></i> {{ lobby.owner.username }}</span>
-                                {% endif %}
-                                <span>ID: {{ lobby.id }}</span>
-                                {% if lobby.created_at %}
-                                <span>· {{ lobby.created_at | time_ago }}</span>
-                                {% endif %}
-                            </div>
-                            <a href="/lobby/{{ lobby.id }}" class="btn btn-primary btn-sm">
-                                <i class="fas fa-sign-in-alt"></i> Присоединиться
-                            </a>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
+                {% for lobby in lobbies %}
+                {{ lobby_card(lobby, current_user, is_active=true, show_actions=true, members_count=members_counts.get(lobby.id, 0)) }}
+                {% endfor %}
             {% else %}
-                {% if search_query or game_filter or game_mode_filter or rank_filter or region_filter or status_filter %}
-                <div class="empty-state animate-fade-in">
-                    <div style="width: 80px; height: 80px; margin: 0 auto 1.25rem; border-radius: 50%; background: rgba(99, 102, 241, 0.08); display: flex; align-items: center; justify-content: center; border: 2px dashed rgba(99, 102, 241, 0.2);">
-                        <i class="fas fa-search" style="font-size: 1.75rem; color: var(--accent-primary); opacity: 0.6;"></i>
-                    </div>
-                    <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary); margin: 0 0 0.5rem;">Лобби не найдены</h3>
-                    <p style="font-size: 0.875rem; color: var(--text-muted); margin: 0 0 1.5rem; max-width: 360px; margin-left: auto; margin-right: auto;">Попробуйте изменить параметры поиска или сбросьте фильтры</p>
-                    <a href="/" class="btn btn-primary">
-                        <i class="fas fa-times"></i> Сбросить фильтры
-                    </a>
-                </div>
-                {% else %}
-                <div class="empty-state animate-fade-in">
-                    <div class="empty-icon">
-                        <i class="fas fa-gamepad"></i>
-                    </div>
-                    <h3>Лобби пока нет</h3>
-                    <p>Создайте первое лобби и начните искать тиммейтов для вашей любимой игры!</p>
-                    <a href="#create-lobby-form" class="btn btn-primary btn-lg" onclick="document.querySelector('.glass-card-strong').scrollIntoView({ behavior: 'smooth' });">
-                        <i class="fas fa-plus"></i> Создать лобби
-                    </a>
-                </div>
+            <div class="lobby-empty">
+                <div class="lobby-empty__icon"><i class="fas fa-gamepad"></i></div>
+                <h3>Нет лобби</h3>
+                <p>
+                    {% if view == 'favorites' %}
+                    Добавляйте лобби в избранное с карточки или страницы лобби.
+                    {% elif view == 'recommended' %}
+                    Заполните профиль и сохраните поиск, чтобы получать рекомендации.
+                    {% elif has_filters %}
+                    Попробуйте изменить фильтры или <a href="{{ url_for('index') }}">сбросить их</a>
+                    {% else %}
+                    Создайте первое лобби и найди тиммейтов!
+                    {% endif %}
+                </p>
+                {% if current_user.is_authenticated %}
+                <button type="button" class="btn-primary mt-4" data-open-create-modal>
+                    <i class="fas fa-plus"></i> Создать лобби
+                </button>
                 {% endif %}
+            </div>
             {% endif %}
-
-        </main>
+        </div>
     </div>
+
+    <!-- Right rail -->
+    <aside class="right-rail lobby-rail mt-4 pb-6">
+        <div class="lobby-rail__block">
+            <h3 class="section-title">Рекомендуемые лобби</h3>
+            {% if lobbies %}
+                {% for lobby in lobbies[:5] %}
+                {% set game_img_file = game_key_map.get(lobby.game_name, '') %}
+                <a href="{{ url_for('lobby_detail', lobby_id=lobby.id) }}" class="lobby-rec">
+                    <div class="lobby-rec__icon">
+                        {% if game_img_file %}
+                        <img src="{{ url_for('static', filename='images/' + game_img_file) }}"
+                             alt="{{ lobby.game_name }}"
+                             onerror="this.style.display='none';">
+                        {% else %}🎮{% endif %}
+                    </div>
+                    <div class="lobby-rec__info">
+                        <div class="lobby-rec__name">{{ lobby.game_name }}</div>
+                        <div class="lobby-rec__sub">
+                            {{ lobby.rank_display() }} · {{ lobby.region_display() }}
+                        </div>
+                    </div>
+                    <span class="lobby-rec__players">{{ members_counts.get(lobby.id, 0) }}/5</span>
+                </a>
+                {% endfor %}
+            {% else %}
+                <p class="text-xs text-content-faint px-2">Нет активных лобби</p>
+            {% endif %}
+            <a href="{{ url_for('index') }}" class="lobby-see-all">
+                Смотреть все <i class="fas fa-arrow-right"></i>
+            </a>
+        </div>
+    </aside>
+
 </div>
 
 <script>
-    // === СТРУКТУРА УРОВНЕЙ ПО ТИПУ ОЧЕРЕДИ (только для CS) ===
-    const cs2RanksByMode = {
-        "Faceit":       ["1","2","3","4","5","6","7","8","9","10"],
-        "Premier":      ["0-5k","5-10k","10-15k","15-20k","20-25k","25k-30k","30k+"],
-        "Competitive":  ["Silver I","Silver II","Silver III","Silver IV","Silver Elite","Silver Elite Master",
-                         "Gold Nova I","Gold Nova II","Gold Nova III","Gold Nova Master",
-                         "Master Guardian I","Master Guardian II","Master Guardian Elite","Distinguished Master Guardian",
-                         "Legendary Eagle","Legendary Eagle Master","Supreme Master First Class","The Global Elite"]
-    };
+const RANK_DATA = {
+    "CS2": {
+        "modes": ["Faceit", "Premier", "Matchmaking"],
+        "ranks": {
+            "Faceit": ["1","2","3","4","5","6","7","8","9","10"],
+            "Premier": ["до 5000","5000-9999","10000-14999","15000-19999","20000+"],
+            "Matchmaking": ["Silver I","Silver II","Silver III","Silver IV","Silver Elite","Silver Elite Master",
+                           "Gold Nova I","Gold Nova II","Gold Nova III","Gold Nova Master",
+                           "Master Guardian I","Master Guardian II","Master Guardian Elite","Distinguished Master Guardian",
+                           "Legendary Eagle","Legendary Eagle Master","Supreme Master First Class","Global Elite"]
+        }
+    },
+    "Dota 2": { "ranks": ["Рекрут","Страж","Рыцарь","Герой","Легенда","Властелин","Божество","Титан"], "tiers": ["I","II","III","IV","V"] },
+    "Valorant": { "ranks": ["Железо","Бронза","Серебро","Золото","Платина","Алмаз","Восхождение","Бессмертный","Radiant"], "tiers": ["1","2","3"] },
+    "Fortnite": { "ranks": ["Бронза","Серебро","Золото","Платина","Алмаз","Элита","Чемпион","Unreal"] },
+    "Minecraft": { "ranks": ["Любой"] }
+};
 
-    // === УНИВЕРСАЛЬНЫЙ ОБЪЕКТ РАНГОВ ДЛЯ ВСЕХ ИГР (для сайдбара) ===
-    const gameRanks = {
-        "CS (Faceit and MM)": Object.values(cs2RanksByMode).flat(),
-        "Dota":      ["Herald","Guardian","Crusader","Archon","Legend","Ancient","Divine","Immortal"],
-        "Valorant":  ["Iron","Bronze","Silver","Gold","Platinum","Diamond","Ascendant","Immortal","Radiant"],
-        "Fortnite":  ["Bronze","Silver","Gold","Platinum","Diamond","Elite","Champion","Unreal"],
-        "Minecraft": []
-    };
+const ROLES_BY_GAME = {
+    "CS2": ["AWP","Рифлер","Энтри","IGL","Поддержка"],
+    "Dota 2": ["Керри","Мидер","Оффлейн","Саппорт","Роум"],
+    "Valorant": ["Дуэлист","Контроллер","Сентинел","Инициатор"],
+    "Fortnite": ["Билдер","Фраггер","IGL","Поддержка"],
+    "Minecraft": ["Строитель","Шахтёр","Фермер","Исследователь"]
+};
 
-    // === РОЛИ ПО ИГРАМ ===
-    const rolesByGame = {
-        "CS (Faceit and MM)": ["Entry Fragger","Rifler","AWP","IGL","Support"],
-        "Dota":      ["Carry","Mid","Offlane","Soft Support","Hard Support"],
-        "Valorant":  ["Duelist","Initiator","Controller","Sentinel"],
-        "Fortnite":  ["Aggressive","Builder","Support"],
-        "Minecraft": ["Builder","PvPer","Redstoner","Survival"]
-    };
+function submitFilter(field, value) {
+    const form = document.getElementById('filter-form');
+    const el = document.getElementById('filter-' + field);
+    if (el) el.value = value;
 
-    // ========== КАСТОМНЫЕ DROPDOWN ==========
-    // Инициализация: для каждого custom-select-wrapper читаем скрытый нативный select
-    function initCustomDropdowns() {
-        document.querySelectorAll('.custom-select-wrapper').forEach(function(wrapper) {
-            const nativeId = wrapper.dataset.native;
-            const native = document.getElementById(nativeId);
-            if (!native) return;
+    if (field === 'game') {
+        populateRankAndRole(value);
+    }
 
-            const filterKey = wrapper.dataset.filter;
-            const prevValue = getUrlParam(filterKey) || '';
+    form.submit();
+}
 
-            // Создаём структуру кастомного селекта
-            const customSelect = document.createElement('div');
-            customSelect.className = 'custom-select';
-            customSelect.tabIndex = 0;
+function populateRankAndRole(game) {
+    const rankHidden = document.getElementById('filter-rank');
+    const rankVisible = document.getElementById('filter-rank-visible');
+    const roleHidden = document.getElementById('filter-role');
+    const roleVisible = document.getElementById('filter-role-visible');
 
-            const textSpan = document.createElement('span');
-            textSpan.className = 'custom-select-text placeholder';
-            customSelect.appendChild(textSpan);
+    rankHidden.innerHTML = '<option value="">Любой ранг</option>';
+    rankVisible.innerHTML = '<option value="">Любой ранг</option>';
+    roleHidden.innerHTML = '<option value="">Любая роль</option>';
+    roleVisible.innerHTML = '<option value="">Любая роль</option>';
 
-            const arrowSpan = document.createElement('span');
-            arrowSpan.className = 'custom-select-arrow';
-            arrowSpan.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
-            customSelect.appendChild(arrowSpan);
-
-            const optionsDiv = document.createElement('div');
-            optionsDiv.className = 'custom-options';
-
-            // Заполняем опции из нативного select
-            native.querySelectorAll('option').forEach(function(opt) {
-                const optionDiv = document.createElement('div');
-                optionDiv.className = 'custom-option';
-                if (opt.value === prevValue) {
-                    optionDiv.classList.add('selected');
-                    textSpan.textContent = opt.textContent;
-                    textSpan.className = 'custom-select-text';
-                }
-                optionDiv.dataset.value = opt.value;
-                optionDiv.textContent = opt.textContent;
-
-                optionDiv.addEventListener('click', function(e) {
-                    e.stopPropagation();
-                    // Снимаем выделение со всех
-                    optionsDiv.querySelectorAll('.custom-option').forEach(function(o) {
-                        o.classList.remove('selected');
-                    });
-                    this.classList.add('selected');
-                    textSpan.textContent = this.textContent;
-                    textSpan.className = 'custom-select-text';
-
-                    // Обновляем нативный select
-                    native.value = this.dataset.value;
-
-                    // Закрываем дропдаун
-                    closeAllDropdowns();
-
-                    // Сабмитим форму фильтра
-                    const form = document.getElementById('filter-form');
-
-                    // Для game и game_mode — вызываем спец. обработчики
-                    if (filterKey === 'game') {
-                        onFilterGameChangeCustom(this.dataset.value);
-                    } else if (filterKey === 'game_mode') {
-                        onFilterModeChangeCustom(this.dataset.value);
-                    }
-
-                    form.submit();
+    if (game && RANK_DATA[game]) {
+        const data = RANK_DATA[game];
+        let allRanks = [];
+        if (data.modes) {
+            data.modes.forEach(mode => {
+                (data.ranks[mode] || []).forEach(r => {
+                    if (!allRanks.includes(r)) allRanks.push(r);
                 });
-
-                optionsDiv.appendChild(optionDiv);
             });
-
-            // Клик по самому селекту
-            customSelect.addEventListener('click', function(e) {
-                e.stopPropagation();
-                const isOpen = optionsDiv.classList.contains('open');
-                closeAllDropdowns();
-                if (!isOpen) {
-                    optionsDiv.classList.add('open');
-                    customSelect.classList.add('custom-select-open');
-                }
-            });
-
-            // Закрытие по blur
-            customSelect.addEventListener('blur', function() {
-                setTimeout(function() {
-                    closeAllDropdowns();
-                }, 150);
-            });
-
-            // Клавиатура
-            customSelect.addEventListener('keydown', function(e) {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    customSelect.click();
-                }
-                if (e.key === 'Escape') {
-                    closeAllDropdowns();
-                }
-            });
-
-            wrapper.appendChild(customSelect);
-            wrapper.appendChild(optionsDiv);
-
-            // Устанавливаем начальное значение
-            if (prevValue) {
-                const matched = optionsDiv.querySelector('.custom-option[data-value="' + prevValue + '"]');
-                if (matched) {
-                    matched.classList.add('selected');
-                    textSpan.textContent = matched.textContent;
-                    textSpan.className = 'custom-select-text';
-                }
-            }
+        } else if (data.ranks) {
+            allRanks = data.ranks;
+        }
+        allRanks.forEach(r => {
+            const o1 = document.createElement('option');
+            o1.value = r; o1.textContent = r;
+            rankHidden.appendChild(o1);
+            const o2 = document.createElement('option');
+            o2.value = r; o2.textContent = r;
+            rankVisible.appendChild(o2);
         });
     }
 
-    function closeAllDropdowns() {
-        document.querySelectorAll('.custom-options').forEach(function(o) {
-            o.classList.remove('open');
-        });
-        document.querySelectorAll('.custom-select').forEach(function(s) {
-            s.classList.remove('custom-select-open');
-        });
-    }
-
-    // Закрытие по клику вне
-    document.addEventListener('click', function() {
-        closeAllDropdowns();
-    });
-
-    function getUrlParam(name) {
-        const urlParams = new URLSearchParams(window.location.search);
-        return urlParams.get(name) || '';
-    }
-
-    // ========= ФОРМА СОЗДАНИЯ ЛОББИ =========
-    const form_gameSelect   = document.getElementById('game_name');
-    const form_roleSelect   = document.getElementById('role_needed');
-    const form_cs2Wrapper   = document.getElementById('cs2-wrapper');
-    const form_modeSelect   = document.getElementById('game_mode_create');
-    const form_rankSelect   = document.getElementById('rank_create');
-
-    // При изменении типа очереди (Faceit / Premier / Competitive) — перезаполняем ранги
-    form_modeSelect.addEventListener('change', function() {
-        const mode = this.value;
-        form_rankSelect.innerHTML = '<option value="">' + (mode ? 'Выберите уровень' : 'Сначала выберите тип очереди') + '</option>';
-        const ranks = cs2RanksByMode[mode] || [];
-        ranks.forEach(function(r) {
+    (ROLES_BY_GAME[game] || []).forEach(r => {
+        [roleHidden, roleVisible].forEach(sel => {
             const opt = document.createElement('option');
             opt.value = r;
             opt.textContent = r;
-            form_rankSelect.appendChild(opt);
+            sel.appendChild(opt);
         });
     });
+}
 
-    // При смене игры — управляем видимостью CS2-полей, ролями, рангами
-    form_gameSelect.addEventListener('change', function() {
-        const game = this.value;
+document.addEventListener('DOMContentLoaded', function () {
+    const params = new URLSearchParams(window.location.search);
+    const game = params.get('game') || '{{ game_filter }}';
+    const rank = params.get('rank') || '{{ rank_filter }}';
+    const role = params.get('role') || '{{ role_filter }}';
 
-        // Роли
-        form_roleSelect.innerHTML = '<option value="Any">Любая</option>';
-        const roles = rolesByGame[game] || [];
-        roles.forEach(function(r) {
-            const opt = document.createElement('option');
-            opt.value = r;
-            opt.textContent = r;
-            form_roleSelect.appendChild(opt);
-        });
-
-        // CS2-специфичные поля
-        if (game === 'CS (Faceit and MM)') {
-            form_cs2Wrapper.style.display = 'flex';
-            // Сбросить и заново: game_mode = '' → rank пуст
-            form_modeSelect.value = '';
-            form_rankSelect.innerHTML = '<option value="">Сначала выберите тип очереди</option>';
-        } else {
-            form_cs2Wrapper.style.display = 'none';
-            form_modeSelect.value = '';
-            form_rankSelect.innerHTML = '<option value="">Сначала выберите тип очереди</option>';
+    if (game) {
+        populateRankAndRole(game);
+        if (rank) {
+            document.getElementById('filter-rank').value = rank;
+            document.getElementById('filter-rank-visible').value = rank;
         }
-    });
-
-    // ========= САЙДБАР ФИЛЬТРЫ — каскадные селекты =========
-    const filter_nativeGameMode = document.getElementById('filter-game-mode-native');
-    const filter_nativeRank = document.getElementById('filter-rank-native');
-    const filter_cs2Wrapper = document.getElementById('filter-cs2-wrapper');
-
-    // Заполнить фильтр рангов для CS по выбранному mode
-    function populateFilterRanks(mode) {
-        filter_nativeRank.innerHTML = '<option value="">Все уровни</option>';
-        // Обновить кастомный дропдаун если есть
-        const rankWrapper = document.querySelector('.custom-select-wrapper[data-filter="rank"]');
-        const rankOptions = rankWrapper ? rankWrapper.nextElementSibling : null;
-
-        const ranks = cs2RanksByMode[mode] || [];
-        ranks.forEach(function(r) {
-            const opt = document.createElement('option');
-            opt.value = r;
-            opt.textContent = r;
-            filter_nativeRank.appendChild(opt);
-        });
-
-        // Перестроить кастомный dropdown
-        if (rankWrapper) {
-            const customSelect = rankWrapper.querySelector('.custom-select');
-            const optionsDiv = rankWrapper.nextElementSibling;
-            if (optionsDiv) {
-                optionsDiv.innerHTML = '';
-                filter_nativeRank.querySelectorAll('option').forEach(function(opt) {
-                    const optionDiv = document.createElement('div');
-                    optionDiv.className = 'custom-option';
-                    optionDiv.dataset.value = opt.value;
-                    optionDiv.textContent = opt.textContent;
-
-                    optionDiv.addEventListener('click', function(e) {
-                        e.stopPropagation();
-                        optionsDiv.querySelectorAll('.custom-option').forEach(function(o) {
-                            o.classList.remove('selected');
-                        });
-                        this.classList.add('selected');
-                        const textSpan = customSelect.querySelector('.custom-select-text');
-                        textSpan.textContent = this.textContent;
-                        textSpan.className = 'custom-select-text';
-                        filter_nativeRank.value = this.dataset.value;
-                        closeAllDropdowns();
-                        document.getElementById('filter-form').submit();
-                    });
-
-                    optionsDiv.appendChild(optionDiv);
-                });
-            }
-
-            // Восстановить выбранное из URL
-            const rankVal = getUrlParam('rank');
-            if (rankVal) {
-                const matched = optionsDiv ? optionsDiv.querySelector('.custom-option[data-value="' + rankVal + '"]') : null;
-                if (matched) {
-                    matched.classList.add('selected');
-                    const textSpan = customSelect.querySelector('.custom-select-text');
-                    textSpan.textContent = matched.textContent;
-                    textSpan.className = 'custom-select-text';
-                }
-            } else {
-                const textSpan = customSelect.querySelector('.custom-select-text');
-                textSpan.textContent = 'Все уровни';
-                textSpan.className = 'custom-select-text';
-            }
+        if (role) {
+            document.getElementById('filter-role').value = role;
+            document.getElementById('filter-role-visible').value = role;
         }
     }
-
-    // При смене типа очереди в фильтре — перезаполняем ранги (только для CS)
-    function onFilterModeChangeCustom(value) {
-        filter_nativeGameMode.value = value;
-        populateFilterRanks(value);
-    }
-
-    // Когда пользователь меняет игру в фильтре
-    function onFilterGameChangeCustom(value) {
-        const game = value;
-        const isCS = (game === 'CS (Faceit and MM)');
-
-        if (isCS) {
-            filter_cs2Wrapper.style.display = 'flex';
-            filter_nativeGameMode.value = '';
-            populateFilterRanks('');
-        } else {
-            filter_cs2Wrapper.style.display = 'none';
-            filter_nativeGameMode.value = '';
-            filter_nativeRank.innerHTML = '<option value="">Все уровни</option>';
-
-            // Обновить кастомный ранк для не-CS
-            const rankWrapper = document.querySelector('.custom-select-wrapper[data-filter="rank"]');
-            const optionsDiv = rankWrapper ? rankWrapper.nextElementSibling : null;
-            if (rankWrapper) {
-                const customSelect = rankWrapper.querySelector('.custom-select');
-                const ranks = gameRanks[game] || [];
-                if (optionsDiv) {
-                    optionsDiv.innerHTML = '';
-                    ranks.forEach(function(r) {
-                        const opt = document.createElement('option');
-                        opt.value = r;
-                        opt.textContent = r;
-                        filter_nativeRank.appendChild(opt);
-
-                        const optionDiv = document.createElement('div');
-                        optionDiv.className = 'custom-option';
-                        optionDiv.dataset.value = r;
-                        optionDiv.textContent = r;
-
-                        optionDiv.addEventListener('click', function(e) {
-                            e.stopPropagation();
-                            optionsDiv.querySelectorAll('.custom-option').forEach(function(o) {
-                                o.classList.remove('selected');
-                            });
-                            this.classList.add('selected');
-                            const textSpan = customSelect.querySelector('.custom-select-text');
-                            textSpan.textContent = this.textContent;
-                            textSpan.className = 'custom-select-text';
-                            filter_nativeRank.value = this.dataset.value;
-                            closeAllDropdowns();
-                            document.getElementById('filter-form').submit();
-                        });
-
-                        optionsDiv.appendChild(optionDiv);
-                    });
-                }
-
-                const textSpan = customSelect.querySelector('.custom-select-text');
-                if (ranks.length > 0) {
-                    textSpan.textContent = 'Все уровни';
-                    textSpan.className = 'custom-select-text';
-                } else {
-                    textSpan.textContent = 'Нет рангов';
-                    textSpan.className = 'custom-select-text';
-                }
-            }
-        }
-    }
-
-    // ========= ИНИЦИАЛИЗАЦИЯ =========
-    // Инициализация Lucide иконок
-    document.addEventListener('DOMContentLoaded', function() {
-        if (typeof lucide !== 'undefined') {
-            lucide.createIcons();
-        }
-
-        // Восстанавливаем видимость CS2-блока при загрузке
-        const urlParams = new URLSearchParams(window.location.search);
-        const game = urlParams.get('game') || '';
-        const gameMode = urlParams.get('game_mode') || '';
-        const rank = urlParams.get('rank') || '';
-
-        if (game === 'CS (Faceit and MM)') {
-            filter_cs2Wrapper.style.display = 'flex';
-            if (gameMode) {
-                filter_nativeGameMode.value = gameMode;
-                populateFilterRanks(gameMode);
-            } else {
-                populateFilterRanks('');
-            }
-            if (rank) {
-                // Уже установлено в populateFilterRanks
-            }
-        } else if (game && gameRanks[game] && gameRanks[game].length > 0) {
-            filter_cs2Wrapper.style.display = 'none';
-            filter_nativeGameMode.value = '';
-            filter_nativeRank.innerHTML = '<option value="">Все уровни</option>';
-            gameRanks[game].forEach(function(r) {
-                const opt = document.createElement('option');
-                opt.value = r;
-                opt.textContent = r;
-                filter_nativeRank.appendChild(opt);
-            });
-
-            // Обновить кастомный ранк
-            const rankWrapper = document.querySelector('.custom-select-wrapper[data-filter="rank"]');
-            if (rankWrapper) {
-                const customSelect = rankWrapper.querySelector('.custom-select');
-                const optionsDiv = rankWrapper.nextElementSibling;
-                if (optionsDiv) {
-                    optionsDiv.innerHTML = '';
-                    filter_nativeRank.querySelectorAll('option').forEach(function(opt) {
-                        const optionDiv = document.createElement('div');
-                        optionDiv.className = 'custom-option';
-                        optionDiv.dataset.value = opt.value;
-                        optionDiv.textContent = opt.textContent;
-                        optionDiv.addEventListener('click', function(e) {
-                            e.stopPropagation();
-                            optionsDiv.querySelectorAll('.custom-option').forEach(function(o) {
-                                o.classList.remove('selected');
-                            });
-                            this.classList.add('selected');
-                            const textSpan = customSelect.querySelector('.custom-select-text');
-                            textSpan.textContent = this.textContent;
-                            textSpan.className = 'custom-select-text';
-                            filter_nativeRank.value = this.dataset.value;
-                            closeAllDropdowns();
-                            document.getElementById('filter-form').submit();
-                        });
-                        optionsDiv.appendChild(optionDiv);
-                    });
-                }
-            }
-        } else {
-            filter_cs2Wrapper.style.display = 'none';
-            filter_nativeGameMode.value = '';
-            filter_nativeRank.innerHTML = '<option value="">Все уровни</option>';
-        }
-
-        initCustomDropdowns();
-    });
+});
 </script>
 {% endblock %}

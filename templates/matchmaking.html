@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "lobby_card.html" import lobby_card with context %}
+
+{% block title %}LFG Hub — Матчмейкинг{% endblock %}
+{% set active_nav = 'matchmaking' %}
+{% block main_class %}main-content main-content--flush{% endblock %}
+
+{% block content %}
+<div class="dashboard-page">
+    <div class="dashboard-page__main">
+        <header class="dashboard-page__header">
+            <h1 class="page-title">Матчмейкинг <i class="fas fa-crosshairs text-accent-light text-sm"></i></h1>
+            <p class="page-subtitle">Персональные рекомендации по игре, рангу, региону, роли и сохранённым поискам.</p>
+        </header>
+
+        <section class="section-block">
+            <div class="section-block__head">
+                <h2 class="section-title mb-0">Лучшие совпадения</h2>
+                <a href="{{ url_for('index') }}" class="section-block__link">Все лобби <i class="fas fa-arrow-right"></i></a>
+            </div>
+            <div class="lobby-section">
+                {% for lobby in recommended_lobbies %}
+                {{ lobby_card(lobby, current_user, is_active=true, show_actions=true, members_count=members_counts.get(lobby.id, 0)) }}
+                {% else %}
+                <div class="empty-state-card">
+                    <h3 class="text-base font-semibold text-content-secondary">Пока нет точных совпадений</h3>
+                    <p class="text-sm text-content-muted mt-2">Заполните профиль или сохраните поиск на странице лобби.</p>
+                    <a href="{{ url_for('profile_edit') }}" class="btn-primary mt-4">Заполнить профиль</a>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <aside class="right-rail">
+        <div class="rail-panel">
+            <h3 class="section-title">Сохранённые поиски</h3>
+            {% for search in saved_searches %}
+            <a href="{{ url_for('index', game=search.game or '', rank=search.rank or '', role=search.role or '', region=search.region or '', age=search.age or '') }}" class="saved-search">
+                <div class="lobby-rec__icon text-lg">🎯</div>
+                <div class="min-w-0">
+                    <div class="text-xs font-semibold text-content-primary truncate">{{ search.name }}</div>
+                    <div class="text-2xs text-content-muted truncate">{{ [search.game, search.rank, search.role, search.region, search.age]|select|join(' · ') }}</div>
+                </div>
+            </a>
+            {% else %}
+            <p class="text-xs text-content-muted leading-relaxed">Сохраните фильтры, чтобы получать уведомления о новых подходящих лобби.</p>
+            {% endfor %}
+        </div>
+        <div class="rail-panel">
+            <h3 class="section-title">Premium буст</h3>
+            <p class="text-xs text-content-muted leading-relaxed">Premium увеличивает количество рекомендаций и показывает больше подходящих лобби.</p>
+            <a href="{{ url_for('premium') }}" class="btn-secondary btn-full btn-sm mt-3">Смотреть Premium</a>
+        </div>
+    </aside>
+</div>
+{% endblock %}

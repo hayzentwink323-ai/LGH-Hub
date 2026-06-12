@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}LFG Hub — Уведомления{% endblock %}
+{% set active_nav = 'notifications' %}
+{% block main_class %}main-content main-content--flush{% endblock %}
+
+{% block content %}
+<div class="dashboard-page">
+    <div class="dashboard-page__main">
+        <header class="dashboard-page__header">
+            <h1 class="page-title">Уведомления <i class="fas fa-bell text-accent-light text-sm"></i></h1>
+            <p class="page-subtitle">Приглашения, обновления друзей и системные сообщения.</p>
+        </header>
+
+        <div class="notif-filters">
+            {% for f in filters %}
+            <a href="{{ url_for('notifications', filter=f.id) }}"
+               class="notif-filter {{ 'notif-filter--active' if active_filter == f.id else '' }}">
+                {{ f.label }}
+                <span class="page-tab__count">{{ f.count }}</span>
+            </a>
+            {% endfor %}
+        </div>
+
+        <div>
+            {% for n in notifications %}
+            <div class="notif-item">
+                <div class="notif-item__icon" style="{% if n.color %}background:{{ n.color }}20;color:{{ n.color }};{% endif %}">
+                    <i class="fas {{ n.icon }}"></i>
+                </div>
+                <div class="notif-item__body">
+                    <div class="notif-item__title">{{ n.title }}</div>
+                    <div class="notif-item__sub">{{ n.subtitle }}</div>
+                    {% if n.actions %}
+                    <div class="notif-item__actions">
+                        {% for action in n.actions %}
+                        {% if action.method == 'post' %}
+                        <form method="POST" action="{{ action.url }}" class="contents">
+                            <button type="submit" class="btn-{{ action.style }} btn-sm text-2xs">{{ action.label }}</button>
+                        </form>
+                        {% else %}
+                        <a href="{{ action.url }}" class="btn-{{ action.style }} btn-sm text-2xs">{{ action.label }}</a>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                    {% elif n.link_url %}
+                    <form method="POST" action="{{ url_for('mark_notification_read', notification_id=n.id) }}" class="mt-2">
+                        <button type="submit" class="btn-primary btn-sm text-2xs">
+                            {{ 'Открыть' if n.is_read else 'Открыть и прочитать' }}
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+                <span class="notif-item__time">{{ n.time }}</span>
+            </div>
+            {% else %}
+            <div class="empty-state-card">
+                <p class="text-sm text-content-muted">Нет уведомлений в этой категории</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <aside class="right-rail">
+        <div class="rail-panel">
+            <h3 class="section-title">Сводка</h3>
+            <div class="space-y-2 text-sm">
+                <div class="flex justify-between"><span class="text-content-muted">Непрочитанные</span><span class="text-content-primary font-semibold">{{ summary.unread }}</span></div>
+                <div class="flex justify-between"><span class="text-content-muted">Заявки</span><span class="text-content-primary font-semibold">{{ summary.invites }}</span></div>
+                <div class="flex justify-between"><span class="text-content-muted">Активность</span><span class="text-content-primary font-semibold">{{ summary.friends }}</span></div>
+            </div>
+            <a href="{{ url_for('notifications') }}" class="lobby-see-all mt-3">Все уведомления <i class="fas fa-arrow-right"></i></a>
+        </div>
+        <div class="rail-panel">
+            <h3 class="section-title">Настройки</h3>
+            {% for setting in notification_settings %}
+            <div class="toggle-row">
+                <span class="toggle-row__label">{{ setting.label }}</span>
+                <button type="button"
+                        class="toggle {{ 'toggle--on' if setting.enabled else '' }}"
+                        data-toggle-setting="{{ setting.key }}"
+                        aria-label="{{ setting.label }}">
+                    <span class="toggle__knob"></span>
+                </button>
+            </div>
+            {% endfor %}
+            <a href="{{ url_for('settings') }}" class="text-xs text-accent-light hover:text-accent mt-3 inline-block">Настроить все каналы</a>
+        </div>
+    </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+node_modules/
+tailwindcss.exe
+static/uploads/avatars/*
+!static/uploads/avatars/.gitkeep
+instance/
+*.db
+__pycache__/
+.env
+.env.*
+!.env.example

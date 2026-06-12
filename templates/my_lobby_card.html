@@ -1,0 +1,82 @@
+{% macro my_lobby_card(lobby, members_count=0, max_players=5) %}
+{% set game_key_map = {
+    'CS2': 'cs2.png', 'Dota 2': 'dota2.png', 'Fortnite': 'fortnite.png',
+    'Minecraft': 'minecraft.png', 'Valorant': 'valorant.png'
+} %}
+{% set game_img = game_key_map.get(lobby.game_name, '') %}
+{% set card_max_players = lobby.max_players or max_players %}
+{% set pending_count = lobby.applications.filter_by(status='pending').count() %}
+{% set is_full = members_count >= card_max_players %}
+{% set is_draft = members_count == 0 and pending_count == 0 %}
+{% set is_boosted_lobby = is_lobby_boosted(lobby) %}
+{% set desc = 'Ищем ' + lobby.role_needed if lobby.role_needed and lobby.role_needed != 'Any' else 'Собираем команду' %}
+
+<article class="my-lobby-card{% if is_boosted_lobby %} my-lobby-card--boosted{% endif %}">
+    <div class="my-lobby-card__thumb">
+        {% if game_img %}
+        <img src="{{ url_for('static', filename='images/' + game_img) }}" alt="{{ lobby.game_name }}"
+             onerror="this.style.display='none';">
+        {% else %}
+        <div class="lobby-card__media-fallback h-full">🎮</div>
+        {% endif %}
+    </div>
+
+    <div class="my-lobby-card__body">
+        <div class="my-lobby-card__title">
+            {{ lobby.game_name }}
+            {% if is_boosted_lobby %}
+            <span class="my-lobby-card__boost-badge"><i class="fas fa-rocket"></i> Boost</span>
+            {% else %}
+            <i class="fas fa-sparkles text-accent-light text-2xs"></i>
+            {% endif %}
+        </div>
+        <p class="my-lobby-card__desc">{{ desc }}</p>
+        <div class="my-lobby-card__tags">
+            {% if lobby.mode %}<span class="tag">{{ lobby.mode }}</span>{% endif %}
+            <span class="tag">{{ lobby.rank_display() }}</span>
+            {% if lobby.role_needed and lobby.role_needed != 'Any' %}
+            <span class="tag tag--selected">{{ lobby.role_needed }}</span>
+            {% endif %}
+            <span class="tag">{{ 'По заявкам' if lobby.join_policy == 'applications' else 'Открытая группа' }}</span>
+        </div>
+        <div class="my-lobby-card__meta">
+            {% if is_draft %}
+            <span class="badge badge--draft"><span class="status-dot status-dot--warning"></span> Черновик</span>
+            {% elif is_full %}
+            <span class="badge">Завершено</span>
+            {% else %}
+            <span class="badge badge--active"><span class="status-dot status-dot--online"></span> Активно</span>
+            {% endif %}
+            <span><i class="fas fa-users"></i> {{ members_count }}/{{ card_max_players }}</span>
+            {% if pending_count %}
+            <span><i class="fas fa-user-clock"></i> {{ pending_count }} заявок</span>
+            {% endif %}
+            <span><i class="fas fa-globe-americas"></i> {{ lobby.region_display() }}</span>
+        </div>
+    </div>
+
+    <div class="my-lobby-card__aside">
+        <div class="my-lobby-card__actions">
+            <a href="{{ url_for('lobby_detail', lobby_id=lobby.id) }}" class="my-lobby-card__action">
+                <i class="fas fa-pen"></i> Edit
+            </a>
+            <button type="button" class="my-lobby-card__action" title="Поделиться"
+                    data-share-url="{{ url_for('lobby_detail', lobby_id=lobby.id) }}"
+                    data-share-text="Присоединяйся к лобби {{ lobby.game_name }}!">
+                <i class="fas fa-share"></i> Share
+            </button>
+            <form method="POST" action="{{ url_for('close_lobby', lobby_id=lobby.id) }}" class="contents">
+                <button type="submit" class="my-lobby-card__action">
+                    <i class="fas fa-ban"></i> Close
+                </button>
+            </form>
+            <form method="POST" action="{{ url_for('delete_lobby', lobby_id=lobby.id) }}" class="contents">
+                <button type="submit" class="my-lobby-card__action my-lobby-card__action--danger"
+                        onclick="return confirm('Удалить лобби?')">
+                    <i class="fas fa-trash"></i> Delete
+                </button>
+            </form>
+        </div>
+    </div>
+</article>
+{% endmacro %}

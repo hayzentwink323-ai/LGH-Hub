@@ -1,0 +1,90 @@
+{# Active nav: {% set active_nav = 'lobbies' %} in child templates #}
+{% set ep = request.endpoint %}
+{% set nav = active_nav|default(
+    'overview' if ep == 'overview'
+    else 'lobbies' if ep in ('index', 'lobby_detail', 'master_detail', 'matchmaking', 'favorites')
+    else 'my_lobbies' if ep == 'my_lobbies'
+    else 'community' if ep in ('community', 'teammates', 'my_applications', 'send_friend_request', 'respond_friend_request')
+    else 'notifications' if ep == 'notifications'
+    else 'premium' if ep in ('premium', 'subscribe', 'boost_lobby')
+    else 'admin' if ep and ep.startswith('admin')
+    else ''
+) %}
+
+{% set community_href = url_for('community') if current_user.is_authenticated else url_for('login', next=url_for('community')) %}
+
+{% set nav_groups = [
+    {
+        'label': 'Основное',
+        'items': [
+            {'key': 'overview', 'label': 'Обзор', 'href': url_for('overview'), 'icon': 'layout-dashboard'},
+            {'key': 'lobbies', 'label': 'Лобби', 'href': url_for('index'), 'icon': 'gamepad-2'},
+            {'key': 'my_lobbies', 'label': 'Мои лобби', 'href': url_for('my_lobbies'), 'icon': 'list-checks'},
+        ]
+    },
+    {
+        'label': 'Социал',
+        'items': [
+            {'key': 'community', 'label': 'Сообщество', 'href': community_href, 'icon': 'users', 'badge': community_pending if community_pending else none},
+            {'key': 'notifications', 'label': 'Уведомления', 'href': url_for('notifications') if current_user.is_authenticated else url_for('login', next=url_for('notifications')), 'icon': 'bell', 'badge': unread_notifications if unread_notifications else none},
+        ]
+    },
+    {
+        'label': 'Аккаунт',
+        'items': [
+            {'key': 'premium', 'label': 'Premium', 'href': url_for('premium'), 'icon': 'gem'},
+        ] + ([{'key': 'admin', 'label': 'Admin', 'href': url_for('admin_dashboard'), 'icon': 'shield'}] if is_admin else [])
+    }
+] %}
+
+<aside id="sidebar" class="sidebar" aria-label="Основная навигация">
+    <a href="{{ url_for('overview') }}" class="logo shrink-0">
+        <span>LFG</span>
+        <span class="logo__badge">Hub</span>
+    </a>
+
+    <nav class="sidebar-nav">
+        {% for group in nav_groups %}
+        <div class="sidebar-nav-group">
+            <div class="sidebar-nav-group__label">{{ group.label }}</div>
+            {% for item in group['items'] %}
+            <a href="{{ item.href }}"
+               class="sidebar-nav-item {{ 'sidebar-nav-item--active' if nav == item.key else '' }}">
+                <span class="sidebar-nav-icon" aria-hidden="true">
+                    {% if item.icon == 'layout-dashboard' %}
+                    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="8" rx="1.5"></rect><rect x="14" y="3" width="7" height="5" rx="1.5"></rect><rect x="14" y="12" width="7" height="9" rx="1.5"></rect><rect x="3" y="15" width="7" height="6" rx="1.5"></rect></svg>
+                    {% elif item.icon == 'gamepad-2' %}
+                    <svg viewBox="0 0 24 24"><path d="M6 12h4m-2-2v4"></path><path d="M15 13h.01M18 11h.01"></path><path d="M5.5 7h13a3.5 3.5 0 0 1 3.4 4.3l-1.1 5A3 3 0 0 1 16 18l-2-2h-4l-2 2a3 3 0 0 1-4.8-1.7l-1.1-5A3.5 3.5 0 0 1 5.5 7Z"></path></svg>
+                    {% elif item.icon == 'list-checks' %}
+                    <svg viewBox="0 0 24 24"><path d="m3 7 2 2 4-4"></path><path d="M11 7h10"></path><path d="m3 17 2 2 4-4"></path><path d="M11 17h10"></path></svg>
+                    {% elif item.icon == 'bell' %}
+                    <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg>
+                    {% elif item.icon == 'users' %}
+                    <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.9"></path><path d="M16 3.1a4 4 0 0 1 0 7.8"></path></svg>
+                    {% elif item.icon == 'gem' %}
+                    <svg viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9l4-6Z"></path><path d="M2 9h20M9 3 7 9l5 12 5-12-2-6"></path></svg>
+                    {% elif item.icon == 'shield' %}
+                    <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path></svg>
+                    {% endif %}
+                </span>
+                <span>{{ item.label }}</span>
+                {% if item.badge is defined and item.badge %}
+                <span class="sidebar-nav-badge">{{ item.badge }}</span>
+                {% endif %}
+            </a>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </nav>
+
+    <div class="sidebar-footer sidebar-footer--compact">
+        <button type="button" class="sidebar-invite w-full text-left"
+                data-share-url="{{ url_for('index') }}"
+                data-share-text="Присоединяйся к LFG Hub!">
+            <span class="sidebar-nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M19 8v6M22 11h-6"></path></svg>
+            </span>
+            <span>Пригласить друзей</span>
+        </button>
+    </div>
+</aside>

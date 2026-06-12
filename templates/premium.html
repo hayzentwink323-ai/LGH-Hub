@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+
+{% block title %}LFG Hub — Premium{% endblock %}
+{% set active_nav = 'premium' %}
+{% block main_class %}main-content main-content--flush{% endblock %}
+
+{% block content %}
+<div class="dashboard-page">
+    <div class="dashboard-page__main">
+        <header class="dashboard-page__header pricing-header">
+            <h1 class="page-title">Premium <i class="fas fa-gem text-accent-light text-sm"></i></h1>
+            <p class="page-subtitle">Больше видимости, кастомизации и приоритета — без pay-to-win. Базовый LFG остаётся бесплатным.</p>
+        </header>
+
+        <section class="pricing-section" id="pricing">
+            <div class="pricing-promo">
+                <span class="pricing-promo__badge">
+                    <i class="fas fa-bolt"></i>
+                    СКИДКА 60% — Ограниченное время
+                </span>
+            </div>
+
+            <div class="pricing-billing-toggle">
+                <span class="pricing-billing-toggle__label" id="billing-label-monthly">Ежемесячно</span>
+                <label class="pricing-toggle" aria-label="Переключить годовую подписку">
+                    <input type="checkbox" id="annual-billing-toggle">
+                    <span class="pricing-toggle__track">
+                        <span class="pricing-toggle__thumb"></span>
+                    </span>
+                </label>
+                <span class="pricing-billing-toggle__label pricing-billing-toggle__label--muted" id="billing-label-annual">
+                    Годовая подписка
+                    <span class="pricing-billing-toggle__save">−{{ annual_discount_pct }}%</span>
+                </span>
+            </div>
+
+            <div class="pricing-grid">
+                <!-- Free -->
+                <article class="pricing-card">
+                    <div class="pricing-card__badge">Free</div>
+                    <h2 class="pricing-card__title">Базовый</h2>
+                    <p class="pricing-card__desc">Всё необходимое для поиска тиммейтов и игры в лобби.</p>
+                    <div class="pricing-card__price-block">
+                        <div class="pricing-card__price pricing-card__price--current">0 ₽</div>
+                        <div class="pricing-card__period">навсегда бесплатно</div>
+                    </div>
+                    <ul class="pricing-features">
+                        <li><i class="fas fa-check"></i> Создание и поиск лобби</li>
+                        <li><i class="fas fa-check"></i> Заявки, чат и профиль</li>
+                        <li><i class="fas fa-check"></i> Лидерборд и сезон</li>
+                    </ul>
+                    <button class="btn-secondary btn-full pricing-card__cta" type="button" disabled>
+                        {% if current_plan == 'free' %}Текущий тариф{% else %}Базовый{% endif %}
+                    </button>
+                </article>
+
+                <!-- Pro -->
+                <article class="pricing-card pricing-card--featured" data-plan="pro"
+                         data-original="{{ plan_pricing.pro.original_cents // 100 }}"
+                         data-sale="{{ plan_pricing.pro.sale_cents // 100 }}">
+                    <div class="pricing-card__badge pricing-card__badge--hot">Рекомендуем</div>
+                    <h2 class="pricing-card__title">Pro</h2>
+                    <p class="pricing-card__desc">Максимальная видимость и персонализация профиля.</p>
+                    <div class="pricing-card__price-block">
+                        <div class="pricing-card__price-row">
+                            <span class="pricing-card__price pricing-card__price--old js-price-old">{{ format_price_rub(plan_pricing.pro.original_cents) }}</span>
+                            <span class="pricing-card__price pricing-card__price--current js-price-current">{{ format_price_rub(plan_pricing.pro.sale_cents) }}</span>
+                            <span class="pricing-card__period-inline js-price-period">/ мес</span>
+                        </div>
+                        <p class="pricing-card__period-annual js-price-annual" hidden></p>
+                    </div>
+                    <ul class="pricing-features">
+                        <li><i class="fas fa-check"></i> Ваш профиль в топе рекомендаций</li>
+                        <li><i class="fas fa-check"></i> Расширенная статистика + кастомизация (рамки аватара, цвета профиля)</li>
+                        <li><i class="fas fa-check"></i> Отключение рекламы</li>
+                        <li><i class="fas fa-check"></i> Приоритет в чате лобби</li>
+                    </ul>
+                    {% if current_user.is_authenticated %}
+                    <form method="POST" action="{{ url_for('subscribe', plan='pro') }}" class="pricing-card__form js-subscribe-form">
+                        <input type="hidden" name="billing" value="monthly" class="js-billing-input">
+                        <button type="submit" class="btn-primary btn-full pricing-card__cta js-pricing-cta" data-plan-label="Pro">Активировать Pro — 199 ₽/мес</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('subscribe', plan='pro') }}" class="pricing-card__trial-form">
+                        <input type="hidden" name="trial" value="1">
+                        <input type="hidden" name="billing" value="monthly">
+                        <button type="submit" class="pricing-trial-link">Попробовать Pro бесплатно (3 дня)</button>
+                    </form>
+                    {% else %}
+                    <a href="{{ url_for('login', next=url_for('premium')) }}" class="btn-primary btn-full pricing-card__cta">Войти и активировать</a>
+                    {% endif %}
+                </article>
+
+                <!-- Elite -->
+                <article class="pricing-card pricing-card--elite" data-plan="elite"
+                         data-original="{{ plan_pricing.elite.original_cents // 100 }}"
+                         data-sale="{{ plan_pricing.elite.sale_cents // 100 }}">
+                    <div class="pricing-card__badge pricing-card__badge--elite">
+                        <i class="fas fa-crown"></i> Elite
+                    </div>
+                    <h2 class="pricing-card__title">Elite</h2>
+                    <p class="pricing-card__desc">Для лидеров комьюнити и организаторов матчей.</p>
+                    <div class="pricing-card__price-block">
+                        <div class="pricing-card__price-row">
+                            <span class="pricing-card__price pricing-card__price--old js-price-old">{{ format_price_rub(plan_pricing.elite.original_cents) }}</span>
+                            <span class="pricing-card__price pricing-card__price--current js-price-current">{{ format_price_rub(plan_pricing.elite.sale_cents) }}</span>
+                            <span class="pricing-card__period-inline js-price-period">/ мес</span>
+                        </div>
+                        <p class="pricing-card__period-annual js-price-annual" hidden></p>
+                    </div>
+                    <ul class="pricing-features">
+                        <li><i class="fas fa-check"></i> Всё из Pro</li>
+                        <li><i class="fas fa-check"></i> 3 Boost-кредита в месяц</li>
+                        <li><i class="fas fa-check"></i> Статус MVP (иконка короны в списке лобби)</li>
+                        <li><i class="fas fa-check"></i> Эксклюзивный доступ к созданию закрытых турниров</li>
+                    </ul>
+                    {% if current_user.is_authenticated %}
+                    <form method="POST" action="{{ url_for('subscribe', plan='elite') }}" class="pricing-card__form js-subscribe-form">
+                        <input type="hidden" name="billing" value="monthly" class="js-billing-input">
+                        <button type="submit" class="btn-secondary btn-full pricing-card__cta pricing-card__cta--elite js-pricing-cta" data-plan-label="Elite">Активировать Elite — 499 ₽/мес</button>
+                    </form>
+                    {% else %}
+                    <a href="{{ url_for('login', next=url_for('premium')) }}" class="btn-secondary btn-full pricing-card__cta pricing-card__cta--elite">Войти и активировать</a>
+                    {% endif %}
+                </article>
+            </div>
+        </section>
+
+        <section class="section-block mt-6">
+            <div class="section-block__head">
+                <h2 class="section-title mb-0">Boost лобби</h2>
+                <a href="{{ url_for('my_lobbies') }}" class="section-block__link">Мои лобби <i class="fas fa-arrow-right"></i></a>
+            </div>
+            <div class="card">
+                <p class="text-sm text-content-muted leading-relaxed">
+                    Boost поднимает лобби в рекомендациях и помогает быстрее собрать команду. Elite включает 3 boost-кредита в месяц. Разовый boost — от {{ lobby_boost_price }}.
+                </p>
+            </div>
+        </section>
+    </div>
+
+    <aside class="right-rail">
+        <div class="rail-panel">
+            <h3 class="section-title">Ваш статус</h3>
+            <div class="rating-score mt-3">
+                <i class="fas fa-gem"></i>
+                {{ current_plan|upper }}
+            </div>
+            {% if is_premium %}
+            <p class="text-xs text-content-muted mt-2">Premium-функции активны на вашем аккаунте.</p>
+            {% if boosts_count > 0 %}
+            <p class="text-xs text-content-muted mt-1"><i class="fas fa-bolt"></i> Boost-кредиты: {{ boosts_count }}</p>
+            {% endif %}
+            {% else %}
+            <p class="text-xs text-content-muted mt-2">Активируйте Pro от 199 ₽ или Elite от 499 ₽ в месяц.</p>
+            {% endif %}
+        </div>
+        <div class="rail-panel">
+            <h3 class="section-title">Продвигаемые лобби</h3>
+            {% for lobby in boosted_lobbies %}
+            <a href="{{ url_for('lobby_detail', lobby_id=lobby.id) }}" class="lobby-rec">
+                <div class="lobby-rec__info">
+                    <div class="lobby-rec__name">{{ lobby.game_name }}</div>
+                    <div class="lobby-rec__sub">{{ lobby.rank_display() }}</div>
+                </div>
+                <span class="badge">Boost</span>
+            </a>
+            {% else %}
+            <p class="text-xs text-content-muted">Пока нет активных boost-лобби.</p>
+            {% endfor %}
+        </div>
+    </aside>
+</div>
+
+<script>
+(function () {
+  var annualToggle = document.getElementById('annual-billing-toggle');
+  var billingState = { isAnnual: false };
+  var annualDiscount = {{ annual_discount_pct }} / 100;
+  var paidCards = document.querySelectorAll('.pricing-card[data-plan]');
+
+  function formatPrice(rubles) {
+    var amount = Math.round(rubles);
+    var formatted = amount >= 1000
+      ? amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')
+      : String(amount);
+    return formatted + ' ₽';
+  }
+
+  function calcPrices(sale, original, isAnnual) {
+    if (!isAnnual) {
+      return {
+        current: sale,
+        old: original,
+        period: '/ мес',
+        annualNote: '',
+        ctaSuffix: formatPrice(sale) + '/мес',
+        billing: 'monthly',
+      };
+    }
+    var monthlyDiscounted = Math.round(sale * (1 - annualDiscount));
+    var annualTotal = Math.round(sale * 12 * (1 - annualDiscount));
+    return {
+      current: monthlyDiscounted,
+      old: sale,
+      period: '/ мес',
+      annualNote: formatPrice(annualTotal) + ' в год',
+      ctaSuffix: formatPrice(annualTotal) + '/год',
+      billing: 'annual',
+    };
+  }
+
+  function setBilling(isAnnual) {
+    billingState.isAnnual = isAnnual;
+    if (annualToggle) annualToggle.checked = isAnnual;
+
+    document.getElementById('billing-label-monthly')?.classList.toggle('pricing-billing-toggle__label--active', !isAnnual);
+    document.getElementById('billing-label-annual')?.classList.toggle('pricing-billing-toggle__label--active', isAnnual);
+
+    paidCards.forEach(function (card) {
+      var sale = parseInt(card.getAttribute('data-sale'), 10);
+      var original = parseInt(card.getAttribute('data-original'), 10);
+      var prices = calcPrices(sale, original, isAnnual);
+      var currentEl = card.querySelector('.js-price-current');
+      var oldEl = card.querySelector('.js-price-old');
+      var periodEl = card.querySelector('.js-price-period');
+      var annualEl = card.querySelector('.js-price-annual');
+      var ctaBtn = card.querySelector('.js-pricing-cta');
+      var billingInput = card.querySelector('.js-billing-input');
+
+      if (currentEl) currentEl.textContent = formatPrice(prices.current);
+      if (oldEl) {
+        oldEl.textContent = formatPrice(prices.old);
+        oldEl.hidden = false;
+      }
+      if (periodEl) periodEl.textContent = prices.period;
+      if (annualEl) {
+        if (prices.annualNote) {
+          annualEl.textContent = prices.annualNote;
+          annualEl.hidden = false;
+        } else {
+          annualEl.textContent = '';
+          annualEl.hidden = true;
+        }
+      }
+      if (billingInput) billingInput.value = prices.billing;
+      if (ctaBtn) {
+        var label = ctaBtn.getAttribute('data-plan-label') || 'Тариф';
+        ctaBtn.textContent = 'Активировать ' + label + ' — ' + prices.ctaSuffix;
+      }
+    });
+  }
+
+  annualToggle?.addEventListener('change', function () {
+    setBilling(annualToggle.checked);
+  });
+
+  document.getElementById('billing-label-monthly')?.addEventListener('click', function () {
+    setBilling(false);
+  });
+  document.getElementById('billing-label-annual')?.addEventListener('click', function () {
+    setBilling(true);
+  });
+
+  setBilling(false);
+
+  document.querySelectorAll('.js-subscribe-form').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var card = form.closest('.pricing-card[data-plan]');
+      var plan = card ? card.getAttribute('data-plan') : '';
+      var billingInput = form.querySelector('.js-billing-input');
+      var billing = billingInput ? billingInput.value : 'monthly';
+      var btn = form.querySelector('.js-pricing-cta');
+      if (btn) {
+        btn.disabled = true;
+        btn.dataset.prevText = btn.textContent;
+        btn.textContent = 'Активация…';
+      }
+      fetch('{{ url_for("api_subscribe") }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan: plan, billing: billing }),
+      })
+        .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
+        .then(function (result) {
+          if (result.ok && result.data.ok) {
+            window.location.reload();
+            return;
+          }
+          alert(result.data.message || 'Не удалось активировать подписку.');
+        })
+        .catch(function () {
+          alert('Ошибка сети. Попробуйте ещё раз.');
+        })
+        .finally(function () {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = btn.dataset.prevText || btn.textContent;
+          }
+        });
+    });
+  });
+})();
+</script>
+{% endblock %}
